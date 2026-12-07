@@ -36,6 +36,7 @@ async function cenario(email = "ana@exemplo.com") {
   await adicionarEtapa(db, usuario, trf, { nome: "Português", cargaMinutos: 90 });
   const { id: crase } = await criarTopico(db, usuario, portugues, { nome: "Crase" });
   const { id: virgula } = await criarTopico(db, usuario, portugues, { nome: "Vírgula" });
+  await marcarTopico(db, usuario, crase, true);
   await marcarTopico(db, usuario, virgula, true);
   await registrarEstudo(db, usuario, portugues, { dia: "2026-11-10", duracaoMinutos: 60, tipo: "Exercícios", questoes: 10, acertos: 8, topicoId: crase, anotacao: "boa" });
   await reiniciarVolta(db, usuario, trf, 1);
