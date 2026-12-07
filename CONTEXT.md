@@ -51,7 +51,7 @@ Item do conteúdo programático de uma matéria (ex.: "IA" em TI). Não tem subt
 _Evitar_: Assunto, conteúdo, item do edital
 
 **Tópico estudado**:
-Tópico que já recebeu ao menos um registro de estudo (ou foi marcado manualmente).
+Tópico que o Usuário marcou como estudado ao concluí-lo. Registros de estudo não marcam nem desmarcam.
 _Evitar_: Tópico visto, tópico concluído
 
 ### Progresso

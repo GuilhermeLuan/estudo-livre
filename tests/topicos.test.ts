@@ -106,7 +106,7 @@ describe("Tópicos", () => {
     await expect(renomearTopico(db, ana, primeiro.id, { nome: "REDES" })).rejects.toThrow("Já existe um tópico com este nome nesta matéria.");
 
     const lista = (await obterMateria(db, ana, cicloId, materias.TI)).topicos;
-    expect(lista.map((t) => [t.nome, t.estudado, t.registros])).toEqual([["Inteligência artificial", true, 1], ["Redes", false, 0]]);
+    expect(lista.map((t) => [t.nome, t.estudado, t.registros])).toEqual([["Inteligência artificial", false, 1], ["Redes", false, 0]]);
   });
 
   it("excluir o Tópico mantém os Registros sem conteúdo", async () => {
@@ -157,11 +157,12 @@ describe("Tópicos", () => {
     expect((await obterMateria(db, ana, cicloId, materias.TI)).estudados).toBe(0);
 
     await registrarEstudo(db, ana, materias.TI, { ...estudo, duracaoMinutos: 30, topicoId: id });
+    await marcarTopico(db, ana, id, true);
     expect((await obterMateria(db, ana, cicloId, materias.TI)).estudados).toBe(1);
     await marcarTopico(db, ana, id, false); // há Registro, e a marca manual vale (AD-009)
     expect((await obterMateria(db, ana, cicloId, materias.TI)).estudados).toBe(0);
     await registrarEstudo(db, ana, materias.TI, { ...estudo, duracaoMinutos: 30, topicoId: id });
-    expect((await obterMateria(db, ana, cicloId, materias.TI)).estudados).toBe(1); // um novo Registro marca de novo
+    expect((await obterMateria(db, ana, cicloId, materias.TI)).estudados).toBe(0); // um novo Registro não marca (AD-051)
   });
 
   it("nada é lido nem gravado com ids de outro Usuário", async () => {
@@ -236,20 +237,16 @@ describe("Tópicos", () => {
     expect((await db.select().from(topico).where(eq(topico.id, deTi.id)))[0].estudado).toBe(false);
   });
 
-  it("o Registro com Tópico marca o Tópico como estudado", async () => {
+  it("o Registro com Tópico não mexe na marca de estudado (AD-051)", async () => {
     const ana = await cadastrar(db, "ana@exemplo.com");
     const { cicloId, materias } = await cicloCom(ana, ["TI"]);
     const ia = await criarTopico(db, ana, materias.TI, { nome: "IA" });
-    await criarTopico(db, ana, materias.TI, { nome: "Redes" });
-    await registrarEstudo(db, ana, materias.TI, { ...estudo, duracaoMinutos: 30, conteudoLivre: "algo" });
-    await registrarEstudo(db, ana, materias.TI, { ...estudo, duracaoMinutos: 30 });
-    expect((await obterMateria(db, ana, cicloId, materias.TI)).topicos.map((t) => t.estudado)).toEqual([false, false]);
+    const redes = await criarTopico(db, ana, materias.TI, { nome: "Redes" });
     await registrarEstudo(db, ana, materias.TI, { ...estudo, duracaoMinutos: 30, topicoId: ia.id });
-    expect((await obterMateria(db, ana, cicloId, materias.TI)).topicos.map((t) => t.estudado)).toEqual([true, false]);
-    await expect(registrarEstudo(db, ana, materias.TI, { ...estudo, duracaoMinutos: 0, topicoId: (await criarTopico(db, ana, materias.TI, { nome: "SO" })).id })).rejects.toBeInstanceOf(ValidacaoError);
-    expect((await obterMateria(db, ana, cicloId, materias.TI)).estudados).toBe(1); // o Registro recusado não marcou o "SO"
-    await registrarEstudo(db, ana, materias.TI, { ...estudo, duracaoMinutos: 30, topicoId: ia.id }); // já marcado: continua
-    expect((await obterMateria(db, ana, cicloId, materias.TI)).estudados).toBe(1);
+    expect((await obterMateria(db, ana, cicloId, materias.TI)).topicos.map((t) => t.estudado)).toEqual([false, false]);
+    await marcarTopico(db, ana, redes.id, true);
+    await registrarEstudo(db, ana, materias.TI, { ...estudo, duracaoMinutos: 30, topicoId: redes.id }); // já marcado: continua
+    expect((await obterMateria(db, ana, cicloId, materias.TI)).topicos.map((t) => t.estudado)).toEqual([false, true]);
   });
 
   it("registrar com Tópico e excluir o Tópico ao mesmo tempo nunca dá erro de banco", async () => {
@@ -268,7 +265,7 @@ describe("Tópicos", () => {
     const { cicloId, materias } = await cicloCom(ana, ["TI", "Português"]);
     await importarTopicos(db, ana, materias.TI, { texto: "IA\nRedes\nSO" });
     const ia = (await obterMateria(db, ana, cicloId, materias.TI)).topicos[0];
-    await registrarEstudo(db, ana, materias.TI, { ...estudo, duracaoMinutos: 30, topicoId: ia.id });
+    await marcarTopico(db, ana, ia.id, true);
     const topicosPorMateria = async () => (await obterCiclo(db, ana, cicloId)).materias.map((m) => [m.nome, m.topicos]);
     expect(await topicosPorMateria()).toEqual([["TI", { estudados: 1, total: 3 }], ["Português", { estudados: 0, total: 0 }]]);
     await excluirTopico(db, ana, ia.id);

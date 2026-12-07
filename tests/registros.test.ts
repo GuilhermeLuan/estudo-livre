@@ -294,19 +294,15 @@ describe("editar registro", () => {
     expect((await ids(ana))[0].duracaoMinutos).toBe(7);
   });
 
-  it("marca o Tópico novo como estudado e deixa o anterior e as marcas manuais como estão", async () => {
+  it("editar o Tópico do Registro não mexe nas marcas de estudado (AD-051)", async () => {
     const { ana, c, id } = await umRegistro();
     const { id: a } = await criarTopico(db, ana, c.materias.Português, { nome: "A" });
     const { id: b } = await criarTopico(db, ana, c.materias.Português, { nome: "B" });
     await editarRegistro(db, ana, id, c.materias.Português, { ...estudo, duracaoMinutos: 60, topicoId: a });
-    await marcarTopico(db, ana, b, false);
+    await marcarTopico(db, ana, b, true);
     await editarRegistro(db, ana, id, c.materias.Português, { ...estudo, duracaoMinutos: 60, topicoId: b });
     const marcas = await db.select({ nome: topico.nome, estudado: topico.estudado }).from(topico).orderBy(topico.nome);
-    expect(marcas).toEqual([{ nome: "A", estudado: true }, { nome: "B", estudado: true }]);
-    // Uma edição recusada não marca nada.
-    await marcarTopico(db, ana, a, false);
-    await expect(editarRegistro(db, ana, id, c.materias.Português, { ...estudo, duracaoMinutos: 0, topicoId: a })).rejects.toBeInstanceOf(ValidacaoError);
-    expect((await db.select({ e: topico.estudado }).from(topico).where(eq(topico.id, a)))[0].e).toBe(false);
+    expect(marcas).toEqual([{ nome: "A", estudado: false }, { nome: "B", estudado: true }]);
   });
 });
 
@@ -316,6 +312,7 @@ describe("excluir registro", () => {
     const c = await ciclo(ana, "TRF", { Português: 600 });
     const { id: topicoId } = await criarTopico(db, ana, c.materias.Português, { nome: "Crase" });
     const { id } = await registrarEstudo(db, ana, c.materias.Português, { ...estudo, duracaoMinutos: 60, questoes: 10, acertos: 8, topicoId });
+    await marcarTopico(db, ana, topicoId, true);
     await iniciarCronometro(db, ana, c.materias.Português);
     expect((await obterHome(db, ana)).indicadores).toMatchObject({ hojeMinutos: 60, questoesHoje: 10 });
 

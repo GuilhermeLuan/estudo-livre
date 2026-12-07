@@ -125,7 +125,6 @@ export async function editarRegistro(db: Db, usuario: Usuario, registroId: strin
     }
     const nota = resolverNota(await faixasDoCiclo(tx, alvo.cicloId), { ...registro, nota: dados.nota });
     await tx.update(registroDeEstudo).set({ materiaId, ...registro, nota, dataHora }).where(eq(registroDeEstudo.id, registroId));
-    if (registro.topicoId) await tx.update(topico).set({ estudado: true }).where(eq(topico.id, registro.topicoId));
     // O Tópico de origem e o de destino refazem o Cartão (AD-011 permite trocar tudo).
     for (const id of new Set([travado.topicoId, registro.topicoId])) if (id) await recalcularTopico(tx, id);
     const voltaFechada = await avaliarFechamentoDaVolta(tx, alvo.cicloId);

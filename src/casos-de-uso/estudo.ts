@@ -106,10 +106,8 @@ export async function registrarEstudo(db: Db, usuario: Usuario, materiaId: strin
     }
     const nota = resolverNota(await faixasDoCiclo(tx, alvo.cicloId), { ...registro, nota: dados.nota });
     const [linha] = await tx.insert(registroDeEstudo).values({ materiaId, ...registro, nota, dataHora }).returning({ id: registroDeEstudo.id });
-    if (registro.topicoId) {
-      await tx.update(topico).set({ estudado: true }).where(eq(topico.id, registro.topicoId));
-      await recalcularTopico(tx, registro.topicoId);
-    }
+    // O Tópico estudado só muda pela marca do Usuário (AD-051).
+    if (registro.topicoId) await recalcularTopico(tx, registro.topicoId);
     if (opcoes.cronometro)
       await tx.delete(cronometro).where(and(eq(cronometro.usuarioId, usuario.id), eq(cronometro.materiaId, materiaId)));
     const voltaFechada = await avaliarFechamentoDaVolta(tx, alvo.cicloId);

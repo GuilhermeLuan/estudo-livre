@@ -31,6 +31,7 @@ async function origem(ana: { id: string }) {
   const t = [];
   for (const nome of ["Crase", "Sintaxe", "Pontuação", "Semântica"]) t.push((await criarTopico(db, ana, e1.materiaId, { nome })).id);
   await registrarEstudo(db, ana, e1.materiaId, { tipo: "Teoria", duracaoMinutos: 30, topicoId: t[0] });
+  await marcarTopico(db, ana, t[0], true);
   await marcarTopico(db, ana, t[1], true);
   return { cicloId, materiaId: e1.materiaId, topicos: t };
 }

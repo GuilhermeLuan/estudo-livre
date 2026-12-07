@@ -139,6 +139,85 @@ jobs:
       - name: Build application
         run: npm run build
 
+  audit:
+    name: Audit (npm, high+)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      # Lê só o package-lock.json; moderadas aparecem no log sem reprovar.
+      - name: Fail on high or critical advisories
+        run: npm audit --audit-level=high
+
+  e2e:
+    name: E2E (Playwright + PostgreSQL)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: postgres://postgres:e2e@127.0.0.1:5432/e2e
+      BETTER_AUTH_SECRET: ci-only-e2e-secret-not-used-in-production
+      BETTER_AUTH_URL: http://localhost:3200
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: e2e
+          POSTGRES_DB: e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+          --health-start-period=10s
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Apply migrations
+        run: node scripts/migrar.mjs
+
+      - name: Build application
+        run: npm run build
+
+      - name: Run E2E suite
+        run: npm run test:e2e
+
+      - name: Upload Playwright report
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+
   docker:
     name: Docker image build
     needs: [typecheck, test, build]
@@ -193,7 +272,7 @@ jobs:
   ci-ok:
     name: CI OK
     if: ${{ always() }}
-    needs: [typecheck, test, build, docker]
+    needs: [audit, typecheck, test, build, e2e, docker]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
