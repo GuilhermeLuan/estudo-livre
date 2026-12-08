@@ -5,8 +5,8 @@ import { useEffect, useState, useTransition } from "react";
 import { Chip, type ChipColor } from "@/components/base/badges/chip";
 import { Button } from "@/components/base/buttons/button";
 import { SegmentedControl, SegmentedControlItem } from "@/components/base/segmented-control/segmented-control";
-import { METAS_DO_POMODORO } from "@/dominio";
-import { salvarModoPadrao } from "./acoes-configuracao";
+import { DESCANSOS, METAS_DO_POMODORO } from "@/dominio";
+import { salvarDescansoPadraoDaConta, salvarModoPadrao } from "./acoes-configuracao";
 import { Aviso } from "./aviso";
 import { nomeDoModo } from "./cronometro";
 
@@ -22,8 +22,9 @@ const SITUACAO: Record<Permissao, { texto: string; cor: ChipColor }> = {
 const lerPermissao = (): Permissao => ("Notification" in window ? Notification.permission : "indisponivel");
 
 /** A seção Cronômetro das Configurações: o modo do botão Iniciar e a permissão de notificações. */
-export function ConfiguracoesDoCronometro({ metaPadrao }: { metaPadrao: number | null }) {
+export function ConfiguracoesDoCronometro({ metaPadrao, descansoPadrao }: { metaPadrao: number | null; descansoPadrao: number }) {
   const [modo, setModo] = useState(metaPadrao === null ? "livre" : String(metaPadrao));
+  const [descanso, setDescanso] = useState(String(descansoPadrao));
   const [permissao, setPermissao] = useState<Permissao>("default");
   const [aviso, setAviso] = useState<string | null>(null);
   const [, executar] = useTransition();
@@ -37,6 +38,16 @@ export function ConfiguracoesDoCronometro({ metaPadrao }: { metaPadrao: number |
       const { erro } = await salvarModoPadrao(meta);
       if (erro) setModo(anterior);
       setAviso(erro ?? `Padrão salvo: ${nomeDoModo(meta)}.`);
+    });
+  }
+
+  function escolherDescanso(chave: string) {
+    const anterior = descanso;
+    setDescanso(chave);
+    executar(async () => {
+      const { erro } = await salvarDescansoPadraoDaConta(Number(chave));
+      if (erro) setDescanso(anterior);
+      setAviso(erro ?? `Descanso padrão salvo: ${chave} min.`);
     });
   }
 
@@ -68,7 +79,25 @@ export function ConfiguracoesDoCronometro({ metaPadrao }: { metaPadrao: number |
             </SegmentedControlItem>
           ))}
         </SegmentedControl>
-        <p className="text-caption-1-medium text-text-tertiary">Pomodoro: o relógio conta para trás até a meta, avisa e segue contando até você parar.</p>
+        <p className="text-caption-1-medium text-text-tertiary">Pomodoro: o relógio conta para trás até a meta, toca um som e segue contando até você parar.</p>
+      </div>
+
+      <div className="h-px bg-separator-border" />
+
+      <div className="grid gap-2">
+        <div className="grid gap-1">
+          <h3 className="text-body-medium text-text-primary">Descanso</h3>
+          <p className="text-body-2-regular text-text-secondary">
+            Quanto dura o descanso ao apertar Descansar no fim do pomodoro. A seta ao lado do botão troca a duração só daquela vez. Um som avisa quando o descanso acaba.
+          </p>
+        </div>
+        <SegmentedControl aria-label="Duração do descanso" className="justify-self-start" selectedKeys={[descanso]} onSelectionChange={(chaves) => escolherDescanso(String([...chaves][0]))}>
+          {DESCANSOS.map((minutos) => (
+            <SegmentedControlItem key={minutos} id={String(minutos)}>
+              {`${minutos} min`}
+            </SegmentedControlItem>
+          ))}
+        </SegmentedControl>
       </div>
 
       <div className="h-px bg-separator-border" />
