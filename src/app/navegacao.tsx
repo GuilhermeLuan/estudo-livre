@@ -10,8 +10,6 @@ import {
   RiLogoutBoxRLine,
   RiRefreshLine,
   RiSettings4Line,
-  RiUser3Line,
-  RiDatabase2Line,
 } from "@remixicon/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -20,11 +18,11 @@ import { Avatar } from "@/components/base/avatar/avatar";
 import { Chip } from "@/components/base/badges/chip";
 import { Counter } from "@/components/base/badges/counter";
 import { Dropdown, DropdownDivider, DropdownGroup, DropdownItem, DropdownPopover, DropdownTrigger } from "@/components/base/dropdown/dropdown";
+import { MENU_ITEM_COMPACT, MENU_POPOVER_COMPACT } from "@/components/base/dropdown/menu-styles";
 import { cx } from "@/utils/cx";
 import { sair } from "./acoes-conta";
 import { CartaoDoCronometro, useCronometro } from "./cronometro";
 import { IconeDaMarca } from "./marca";
-import { SeletorDeTema } from "./tema";
 
 export type DadosDoMenu = {
   usuario: { nome: string; email: string; admin: boolean };
@@ -64,11 +62,11 @@ function ItemDeNavegacao({ href, selecionado, icone: Icone, contador, titulo, ch
   );
 }
 
-/** O cartão de quem está logado; abre o tema, que não tem lugar próprio no desenho. */
+/** O cartão de quem está logado; abre o menu com Sair. */
 function CartaoDoUsuario({ usuario }: Pick<DadosDoMenu, "usuario">) {
   return (
     <Dropdown>
-      <DropdownTrigger className="flex w-full items-center gap-2 rounded-xl bg-background-secondary-hover p-2 text-start" aria-label="Conta e tema">
+      <DropdownTrigger className="flex w-full items-center gap-2 rounded-xl bg-background-secondary-hover p-2 text-start" aria-label="Conta">
         <Avatar size="md" color="blue" initials={iniciais(usuario.nome)} />
         <span className="grid min-w-0 flex-1">
           <span className="truncate text-body-medium text-text-primary">{usuario.nome}</span>
@@ -80,10 +78,11 @@ function CartaoDoUsuario({ usuario }: Pick<DadosDoMenu, "usuario">) {
           </Chip>
         )}
       </DropdownTrigger>
-      <DropdownPopover aria-label="Tema" placement="top start" dialogClassName="p-1">
-        <DropdownGroup label="Tema">
-          <SeletorDeTema />
-        </DropdownGroup>
+      <DropdownPopover aria-label="Conta" placement="top start" className={cx("w-(--trigger-width)", MENU_POPOVER_COMPACT)}>
+        <DropdownItem className={cx(MENU_ITEM_COMPACT, "text-body-medium")} onSelect={() => void sair()}>
+          <RiLogoutBoxRLine className="size-4 shrink-0 text-foreground-icon-secondary" aria-hidden />
+          Sair
+        </DropdownItem>
       </DropdownPopover>
     </Dropdown>
   );
@@ -131,23 +130,9 @@ export function Sidebar({ usuario, ciclos, arquivados, revisoes }: DadosDoMenu) 
       <div className="mt-auto grid gap-2 pt-3">
         <CartaoDoCronometro variante="cartao" />
         <nav aria-label="Conta" className="grid grid-cols-[minmax(0,1fr)] gap-1">
-          <ItemDeNavegacao href="/configuracoes" selecionado={caminho === "/configuracoes"} icone={RiSettings4Line}>
+          <ItemDeNavegacao href="/configuracoes" selecionado={["/configuracoes", "/backup", "/usuarios"].some((h) => ativoEm(caminho, h))} icone={RiSettings4Line}>
             Configurações
           </ItemDeNavegacao>
-          <ItemDeNavegacao href="/backup" selecionado={caminho === "/backup"} icone={RiDatabase2Line}>
-            Backup
-          </ItemDeNavegacao>
-          {usuario.admin && (
-            <ItemDeNavegacao href="/usuarios" selecionado={ativoEm(caminho, "/usuarios")} icone={RiUser3Line}>
-              Usuários
-            </ItemDeNavegacao>
-          )}
-          <form action={sair}>
-            <button type="submit" className="flex h-9 w-full items-center gap-2 rounded-xl px-2 text-body-medium text-text-secondary outline-none hover:bg-background-secondary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring">
-              <RiLogoutBoxRLine className="size-5 shrink-0" aria-hidden />
-              Sair
-            </button>
-          </form>
         </nav>
         <CartaoDoUsuario usuario={usuario} />
       </div>
@@ -155,7 +140,7 @@ export function Sidebar({ usuario, ciclos, arquivados, revisoes }: DadosDoMenu) 
   );
 }
 
-const TITULOS: Record<string, string> = { "/": "Hoje", "/revisoes": "Revisões", "/registros": "Registros", "/estatisticas": "Estatísticas", "/ciclos/arquivados": "Arquivados", "/backup": "Backup", "/configuracoes": "Configurações" };
+const TITULOS: Record<string, string> = { "/": "Hoje", "/revisoes": "Revisões", "/registros": "Registros", "/estatisticas": "Estatísticas", "/ciclos/arquivados": "Arquivados", "/backup": "Backup", "/usuarios": "Usuários", "/configuracoes": "Configurações" };
 
 /** O topo do celular (< 1024px): a marca, o título da rota e o avatar que abre o menu. */
 export function CabecalhoMovel({ usuario, ciclos, arquivados }: DadosDoMenu) {
@@ -185,13 +170,6 @@ export function CabecalhoMovel({ usuario, ciclos, arquivados }: DadosDoMenu) {
           <DropdownItem onSelect={() => router.push("/configuracoes")} selected={caminho === "/configuracoes"}>
             Configurações
           </DropdownItem>
-          <DropdownItem onSelect={() => router.push("/backup")} selected={caminho === "/backup"}>
-            Backup
-          </DropdownItem>
-          {usuario.admin && <DropdownItem onSelect={() => router.push("/usuarios")}>Usuários</DropdownItem>}
-          <DropdownGroup label="Tema">
-            <SeletorDeTema />
-          </DropdownGroup>
           <DropdownDivider />
           <DropdownItem onSelect={() => void sair()}>Sair</DropdownItem>
         </DropdownPopover>
