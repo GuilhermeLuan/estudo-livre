@@ -1,17 +1,18 @@
 import { BarraDeAbas, CabecalhoMovel, FaixaMovelDoCronometro, Sidebar } from "@/app/navegacao";
 import { ProvedorDoCronometro } from "@/app/cronometro";
-import { contarRevisoesVencidas, listarFaixasDosCiclos, listarTopicosDasMaterias, obterCronometro, obterHome } from "@/casos-de-uso";
+import { contarRevisoesVencidas, obterConfiguracao, listarFaixasDosCiclos, listarTopicosDasMaterias, obterCronometro, obterHome } from "@/casos-de-uso";
 import { obterDb } from "@/db";
 import { exigirUsuario } from "@/sessao";
 
 export default async function LayoutApp({ children }: { children: React.ReactNode }) {
   const usuarioLogado = await exigirUsuario();
-  const [{ usuario, ciclos, arquivados }, ativo, topicos, faixasDosCiclos, revisoes] = await Promise.all([
+  const [{ usuario, ciclos, arquivados }, ativo, topicos, faixasDosCiclos, revisoes, { metaPadraoMinutos }] = await Promise.all([
     obterHome(obterDb(), usuarioLogado),
     obterCronometro(obterDb(), usuarioLogado),
     listarTopicosDasMaterias(obterDb(), usuarioLogado),
     listarFaixasDosCiclos(obterDb(), usuarioLogado),
     contarRevisoesVencidas(obterDb(), usuarioLogado),
+    obterConfiguracao(obterDb(), usuarioLogado),
   ]);
   const paraRegistro = (c: { id: string; nome: string; materias: { id: string; nome: string }[] }) => {
     const { minimo, ...faixas } = faixasDosCiclos.get(c.id)!;
@@ -21,7 +22,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
   const materiasArquivadas = arquivados.flatMap(paraRegistro);
   const menu = { usuario, ciclos: ciclos.map((c) => ({ id: c.id, nome: c.nome })), arquivados: arquivados.length, revisoes };
   return (
-    <ProvedorDoCronometro ativo={ativo} materias={materias} materiasArquivadas={materiasArquivadas} materiaPadrao={ciclos[0]?.proxima?.materiaId ?? materias[0]?.id ?? ""}>
+    <ProvedorDoCronometro ativo={ativo} materias={materias} materiasArquivadas={materiasArquivadas} materiaPadrao={ciclos[0]?.proxima?.materiaId ?? materias[0]?.id ?? ""} metaPadrao={metaPadraoMinutos}>
       <Sidebar {...menu} />
       <CabecalhoMovel {...menu} />
       <main className="px-4 pt-2 pb-40 lg:ps-[308px] lg:pe-6 lg:pt-8 lg:pb-12">

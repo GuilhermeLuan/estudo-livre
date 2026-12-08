@@ -1,17 +1,18 @@
 "use client";
 
-import { RiAddLine, RiArrowRightLine, RiFlag2Line, RiPlayFill } from "@remixicon/react";
+import { RiAddLine, RiArrowRightLine, RiFlag2Line } from "@remixicon/react";
 import type { CicloDaHome } from "@/casos-de-uso";
 import { Chip } from "@/components/base/badges/chip";
 import { Button } from "@/components/base/buttons/button";
 import { IconLinkButton } from "@/components/base/buttons/icon-button";
 import { ProgressTrack } from "@/components/base/progress/progress";
+import { BotaoIniciar } from "./botao-iniciar";
 import { useCronometro } from "./cronometro";
 import { tempoHM } from "./formato";
 
 /** O Ciclo na Hoje: progresso da Volta e a Próxima etapa, com "Registrar" e "Iniciar". */
 export function CartaoDoCiclo({ ciclo }: { ciclo: CicloDaHome }) {
-  const { abrirRegistro, iniciar, pendente } = useCronometro();
+  const { abrirRegistro } = useCronometro();
   const { proxima } = ciclo;
   const carga = ciclo.etapas.reduce((soma, e) => soma + e.cargaMinutos, 0);
   const feito = carga - ciclo.faltaMinutos;
@@ -66,9 +67,9 @@ export function CartaoDoCiclo({ ciclo }: { ciclo: CicloDaHome }) {
           <Button variant="secondary" leadingIcon={RiAddLine} className="max-lg:hidden" onClick={() => abrirRegistro(proxima.materiaId)}>
             Registrar
           </Button>
-          <Button leadingIcon={RiPlayFill} disabled={pendente} aria-label={`Iniciar ${proxima.nome}`} onClick={() => iniciar(proxima)}>
+          <BotaoIniciar materia={proxima} aria-label={`Iniciar ${proxima.nome}`}>
             <span className="max-lg:hidden">Iniciar</span>
-          </Button>
+          </BotaoIniciar>
         </div>
       ) : (
         <p className="rounded-2xl bg-background-primary-default p-3 text-body-regular text-text-secondary">

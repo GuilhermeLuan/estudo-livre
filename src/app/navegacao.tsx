@@ -9,6 +9,7 @@ import {
   RiHome5Line,
   RiLogoutBoxRLine,
   RiRefreshLine,
+  RiSettings4Line,
   RiUser3Line,
   RiDatabase2Line,
 } from "@remixicon/react";
@@ -130,6 +131,9 @@ export function Sidebar({ usuario, ciclos, arquivados, revisoes }: DadosDoMenu) 
       <div className="mt-auto grid gap-2 pt-3">
         <CartaoDoCronometro variante="cartao" />
         <nav aria-label="Conta" className="grid grid-cols-[minmax(0,1fr)] gap-1">
+          <ItemDeNavegacao href="/configuracoes" selecionado={caminho === "/configuracoes"} icone={RiSettings4Line}>
+            Configurações
+          </ItemDeNavegacao>
           <ItemDeNavegacao href="/backup" selecionado={caminho === "/backup"} icone={RiDatabase2Line}>
             Backup
           </ItemDeNavegacao>
@@ -151,7 +155,7 @@ export function Sidebar({ usuario, ciclos, arquivados, revisoes }: DadosDoMenu) 
   );
 }
 
-const TITULOS: Record<string, string> = { "/": "Hoje", "/revisoes": "Revisões", "/registros": "Registros", "/estatisticas": "Estatísticas", "/ciclos/arquivados": "Arquivados", "/backup": "Backup" };
+const TITULOS: Record<string, string> = { "/": "Hoje", "/revisoes": "Revisões", "/registros": "Registros", "/estatisticas": "Estatísticas", "/ciclos/arquivados": "Arquivados", "/backup": "Backup", "/configuracoes": "Configurações" };
 
 /** O topo do celular (< 1024px): a marca, o título da rota e o avatar que abre o menu. */
 export function CabecalhoMovel({ usuario, ciclos, arquivados }: DadosDoMenu) {
@@ -178,6 +182,9 @@ export function CabecalhoMovel({ usuario, ciclos, arquivados }: DadosDoMenu) {
             </DropdownItem>
           </DropdownGroup>
           <DropdownDivider />
+          <DropdownItem onSelect={() => router.push("/configuracoes")} selected={caminho === "/configuracoes"}>
+            Configurações
+          </DropdownItem>
           <DropdownItem onSelect={() => router.push("/backup")} selected={caminho === "/backup"}>
             Backup
           </DropdownItem>
