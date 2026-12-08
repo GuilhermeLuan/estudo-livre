@@ -2,6 +2,14 @@
 @import "./theme.css";
 @import "./typography.css";
 
+/* Item de grid encolhe até a coluna: sem isso, um nome em `truncate`, uma tabela ou um
+ * segmented control alarga a coluna `auto` e o card estoura a tela ou invade o vizinho. */
+@layer base {
+  .grid > * {
+    min-width: 0;
+  }
+}
+
 /* ---------------------------------------------------------------------------
  * Dark mode strategy
  *

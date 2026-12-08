@@ -27,7 +27,7 @@ export function CartaoDoCiclo({ ciclo }: { ciclo: CicloDaHome }) {
         <Chip variant="caption" color="neutral" className="max-lg:hidden">
           Volta {ciclo.volta}
         </Chip>
-        <span className="ms-auto text-body-regular text-text-secondary lg:hidden">
+        <span className="ms-auto shrink-0 text-body-regular text-text-secondary lg:hidden">
           Volta {ciclo.volta} · {ciclo.percentual}%
         </span>
         <IconLinkButton href={`/ciclos/${ciclo.id}`} icon={RiArrowRightLine} aria-label={`Abrir ${ciclo.nome}`} className="ms-auto max-lg:hidden" />
@@ -44,8 +44,9 @@ export function CartaoDoCiclo({ ciclo }: { ciclo: CicloDaHome }) {
       </div>
 
       {proxima ? (
-        <div className="flex items-center gap-3 rounded-2xl bg-background-primary-default p-3 shadow-xs lg:p-4">
-          <div className="grid min-w-0 flex-1 gap-1">
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-background-primary-default p-3 shadow-xs lg:p-4">
+          {/* Sem espaço para texto e botões na mesma linha, os botões descem para a linha de baixo. */}
+          <div className="grid min-w-0 flex-1 basis-40 gap-1">
             <span className="text-caption-1-regular text-text-secondary max-lg:hidden">Próxima etapa</span>
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-body-semibold text-text-primary lg:text-headline-medium">
@@ -59,17 +60,19 @@ export function CartaoDoCiclo({ ciclo }: { ciclo: CicloDaHome }) {
             </div>
             <div className="flex items-center gap-3 text-caption-1-regular text-text-secondary">
               <ProgressTrack percentage={(proxima.feitoMinutos / proxima.cargaMinutos) * 100} size="sm" className="w-[140px] max-lg:w-24" />
-              <span>
+              <span className="whitespace-nowrap">
                 {tempoHM(proxima.feitoMinutos)} de {tempoHM(proxima.cargaMinutos)}
               </span>
             </div>
           </div>
-          <Button variant="secondary" leadingIcon={RiAddLine} className="max-lg:hidden" onClick={() => abrirRegistro(proxima.materiaId)}>
-            Registrar
-          </Button>
-          <BotaoIniciar materia={proxima} aria-label={`Iniciar ${proxima.nome}`}>
-            <span className="max-lg:hidden">Iniciar</span>
-          </BotaoIniciar>
+          <div className="ms-auto flex gap-3">
+            <Button variant="secondary" leadingIcon={RiAddLine} className="max-lg:hidden" onClick={() => abrirRegistro(proxima.materiaId)}>
+              Registrar
+            </Button>
+            <BotaoIniciar materia={proxima} aria-label={`Iniciar ${proxima.nome}`}>
+              <span className="max-lg:hidden">Iniciar</span>
+            </BotaoIniciar>
+          </div>
         </div>
       ) : (
         <p className="rounded-2xl bg-background-primary-default p-3 text-body-regular text-text-secondary">
