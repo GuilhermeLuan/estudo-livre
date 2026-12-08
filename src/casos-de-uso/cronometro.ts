@@ -2,7 +2,7 @@ import { and, eq, isNotNull, isNull, sql, type SQL } from "drizzle-orm";
 import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
 import type { Db } from "@/db";
 import { ciclo, cronometro, materia, topico } from "@/db/schema";
-import { LIMITES_DO_REGISTRO } from "@/dominio";
+import { LIMITES_DO_REGISTRO, METAS_DO_POMODORO } from "@/dominio";
 import { ESCRITA_EM_ARQUIVADO, NaoEncontradoError, ValidacaoError } from "./erros";
 import type { Usuario } from "./usuario";
 
@@ -16,7 +16,14 @@ export type CronometroAtivo = {
   /** Tempo estudado até `agora`, sem o tempo pausado. */
   segundos: number;
   rodando: boolean;
+  /** A Meta do pomodoro em minutos, ou nula no modo Livre. */
+  metaMinutos: number | null;
 };
+
+export function validarMeta(metaMinutos: number | null): void {
+  if (metaMinutos !== null && !(METAS_DO_POMODORO as readonly number[]).includes(metaMinutos))
+    throw new ValidacaoError("O pomodoro dura 30 ou 50 minutos.");
+}
 
 /** O que o Cronômetro parado sugere ao Registro de estudo. */
 export type SugestaoDeRegistro = {
@@ -44,6 +51,7 @@ export async function obterCronometro(db: Db, usuario: Usuario, agora = new Date
       topicoId: cronometro.topicoId,
       segundos: segundosAte(agora),
       rodando: sql<boolean>`${cronometro.rodandoDesde} is not null`,
+      metaMinutos: cronometro.metaMinutos,
     })
     .from(cronometro)
     .innerJoin(materia, eq(materia.id, cronometro.materiaId))
@@ -52,8 +60,12 @@ export async function obterCronometro(db: Db, usuario: Usuario, agora = new Date
   return linha ?? null;
 }
 
-/** Inicia o Cronômetro na Matéria; com `topicoId` (um Tópico dela), o registro ao parar já sai com ele. */
-export async function iniciarCronometro(db: Db, usuario: Usuario, materiaId: string, agora = new Date(), topicoId: string | null = null): Promise<void> {
+/**
+ * Inicia o Cronômetro na Matéria; com `topicoId` (um Tópico dela), o registro ao parar já sai com ele.
+ * Com `metaMinutos` (30 ou 50), é um Pomodoro: a Meta fica fixa até o Cronômetro sumir.
+ */
+export async function iniciarCronometro(db: Db, usuario: Usuario, materiaId: string, agora = new Date(), topicoId: string | null = null, metaMinutos: number | null = null): Promise<void> {
+  validarMeta(metaMinutos);
   try {
     // O Ciclo fica travado até o insert: arquivar (que trava o mesmo Ciclo) não deixa um Cronômetro passar a vez.
     await db.transaction(async (tx) => {
@@ -70,7 +82,7 @@ export async function iniciarCronometro(db: Db, usuario: Usuario, materiaId: str
         if (!doTopico) throw new NaoEncontradoError("Tópico");
       }
       // A chave primária é o Usuário: o banco garante um único Cronômetro, mesmo com cliques simultâneos.
-      await tx.insert(cronometro).values({ usuarioId: usuario.id, materiaId, topicoId, rodandoDesde: agora });
+      await tx.insert(cronometro).values({ usuarioId: usuario.id, materiaId, topicoId, rodandoDesde: agora, metaMinutos });
     });
   } catch (erro) {
     if ((erro as { cause?: { code?: string } }).cause?.code === POSTGRES_VIOLACAO_DE_UNICIDADE)

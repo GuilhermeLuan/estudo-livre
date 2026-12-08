@@ -54,6 +54,7 @@ describe("cronômetro: iniciar e consultar", () => {
       topicoId: null,
       segundos: 90,
       rodando: true,
+      metaMinutos: null,
     });
   });
 

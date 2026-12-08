@@ -162,4 +162,13 @@ export const cronometro = pgTable("cronometro", {
   topicoId: text("topico_id").references(() => topico.id, { onDelete: "set null" }),
   acumuladoSegundos: integer("acumulado_segundos").notNull().default(0),
   rodandoDesde: timestamp("rodando_desde", { withTimezone: true }),
+  // A Meta do pomodoro, fixada ao iniciar: 30 ou 50 minutos; nula no modo Livre.
+  metaMinutos: integer("meta_minutos"),
+});
+
+/** Preferências do Usuário; sem linha, valem os padrões (Cronômetro em modo Livre). */
+export const configuracao = pgTable("configuracao", {
+  usuarioId: text("usuario_id").primaryKey().references(() => user.id, { onDelete: "cascade" }),
+  // O modo do botão Iniciar: 30 ou 50 (Pomodoro) ou nulo (Livre).
+  metaPadraoMinutos: integer("meta_padrao_minutos"),
 });

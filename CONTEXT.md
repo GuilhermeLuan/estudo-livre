@@ -87,8 +87,20 @@ Natureza da sessão: Teoria, Exercícios, Revisão, Videoaula ou Leitura de lei.
 _Evitar_: Modalidade, categoria
 
 **Cronômetro**:
-Medidor único por usuário, com pausa, que ao parar abre um registro de estudo com a duração preenchida.
-_Evitar_: Timer, pomodoro
+Medidor único por usuário, com pausa, que ao parar abre um registro de estudo com a duração preenchida. Roda no modo Livre ou Pomodoro.
+_Evitar_: Timer
+
+**Pomodoro**:
+Modo do Cronômetro com uma Meta do pomodoro: conta para trás, avisa ao atingir a Meta e segue contando até o Usuário parar.
+_Evitar_: Ciclo pomodoro, sessão
+
+**Meta do pomodoro**:
+Duração de 30 ou 50 minutos de tempo estudado, fixada ao iniciar o Cronômetro. Sem Meta, o Cronômetro está no modo Livre.
+_Evitar_: Alvo, duração do pomodoro
+
+**Configurações**:
+Preferências do Usuário; hoje, o modo que o botão Iniciar usa (Livre ou um Pomodoro).
+_Evitar_: Preferências, ajustes
 
 ### Revisão
 

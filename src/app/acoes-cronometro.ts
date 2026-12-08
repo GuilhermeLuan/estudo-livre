@@ -34,8 +34,9 @@ async function executar(operacao: (usuario: Usuario) => Promise<ResultadoDoCrono
   }
 }
 
-export async function iniciar(materiaId: string, topicoId?: string) {
-  return executar((u) => iniciarCronometro(obterDb(), u, materiaId, new Date(), topicoId ?? null));
+/** `metaMinutos`: a Meta do pomodoro (30 ou 50), ou nula no modo Livre. */
+export async function iniciar(materiaId: string, topicoId: string | undefined, metaMinutos: number | null) {
+  return executar((u) => iniciarCronometro(obterDb(), u, materiaId, new Date(), topicoId ?? null, metaMinutos));
 }
 
 export async function pausar() {

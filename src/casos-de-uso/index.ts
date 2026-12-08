@@ -51,5 +51,6 @@ export {
   type MateriaComTopicos,
   type TopicoDaMateria,
 } from "./topicos";
+export { obterConfiguracao, salvarMetaPadrao, type Configuracao } from "./configuracao";
 export { exportarBackup, importarBackup, nomeDoArquivoDeBackup, type Backup } from "./backup";
 export { importarCiclo } from "./importar-ciclo";

@@ -78,6 +78,13 @@
       "when": 1795648573905,
       "tag": "0010_solid_cerebro",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796688599381,
+      "tag": "0011_pomodoro",
+      "breakpoints": true
     }
   ]
 }
