@@ -79,7 +79,7 @@ export default async function Hoje({ searchParams }: { searchParams: Promise<Rec
             </div>
           </div>
 
-          <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-6">
+          <div className="grid items-start gap-5 lg:gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
             <div className="grid gap-3">
               <div className="flex items-center justify-between">
                 <h2 className="text-body-medium text-text-primary lg:text-title-3-medium">

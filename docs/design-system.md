@@ -47,6 +47,8 @@ Um único ponto de quebra: **1024px**.
 
 - **A partir de 1024px**: Sidebar flutuante de 260px à esquerda e conteúdo centralizado no espaço ao lado, com no máximo 1160px (1440px a partir de 1920px, para telas 4K não ficarem com metade vazia).
 - **Abaixo de 1024px**: Sidebar oculta; cabeçalho com a marca, o título e o avatar (menu com Ciclos, Novo ciclo, Arquivados, Backup, Usuários, tema e Sair); barra de abas inferior com Hoje, o botão central "+" e Estatísticas. Os cartões das telas empilham em uma coluna.
+- **Exceção, a Hoje a partir de 1280px**: só então "Ciclos ativos" e o cartão "Revisões de hoje" (420px) ficam lado a lado. Entre 1024px e 1280px a coluna dos ciclos ficaria estreita demais, e "Revisões de hoje" desce para baixo deles. No cartão do Ciclo, quando o nome da Próxima etapa e os botões "Registrar" e "Iniciar" não cabem na mesma linha, os botões descem juntos para a linha de baixo, alinhados à direita.
+- **Nada estoura a largura da tela.** Todo item de grid pode encolher até a sua coluna (`.grid > * { min-width: 0 }` em `src/styles/globals.css`), para que nomes em `truncate`, tabelas e controles largos não alarguem a faixa `auto`. O `SegmentedControl` nunca passa da largura disponível: quando os segmentos não cabem (filtros com nomes longos de Ciclo, por exemplo), o trilho rola na horizontal. Tabelas largas rolam dentro do próprio cartão.
 
 ## Componentes do BoardUI
 
