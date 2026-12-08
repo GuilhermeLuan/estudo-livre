@@ -62,6 +62,7 @@ test("cadastra, cria ciclo e tópico, registra estudo e entra de novo", async ({
   });
 
   await test.step("sai e entra de novo", async () => {
+    await page.getByRole("button", { name: "Conta" }).click();
     await page.getByRole("button", { name: "Sair" }).click();
     await expect(page).toHaveURL(/\/entrar/);
     await page.getByLabel("E-mail").fill(email);
