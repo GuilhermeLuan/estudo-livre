@@ -12,16 +12,16 @@ describe("regras de bloqueio", () => {
     const regra = (id: number, dominio: string) => ({
       id, priority: 1,
       action: { type: "redirect", redirect: { regexSubstitution: `${pagina}?site=\\1` } },
-      condition: { regexFilter: "^https?://([^/:?#]+)", requestDomains: [dominio], resourceTypes: ["main_frame"] },
+      condition: { regexFilter: "^https?://([^/:?#]+).*$", requestDomains: [dominio], resourceTypes: ["main_frame"] },
     });
     expect(regrasDeBloqueio(["instagram.com", "reddit.com"], true, pagina)).toEqual([regra(1, "instagram.com"), regra(2, "reddit.com")]);
   });
 
   it("a página de bloqueio recebe o host tentado, não o Site bloqueado da lista", () => {
     const pagina = "chrome-extension://abc/bloqueio.html";
-    // O mesmo que o navegador faz com regexFilter + regexSubstitution: \1 é o host da URL tentada.
+    // Como o navegador: troca só o trecho que o regexFilter casa pelo regexSubstitution (\1 = host tentado).
     const [regra] = regrasDeBloqueio(["reddit.com"], true, pagina);
-    const redirecionar = (url: string) => url.replace(new RegExp(`${regra.condition.regexFilter}.*$`), regra.action.redirect.regexSubstitution.replace("\\1", "$1"));
+    const redirecionar = (url: string) => url.replace(new RegExp(regra.condition.regexFilter), regra.action.redirect.regexSubstitution.replace("\\1", "$1"));
     expect(redirecionar("https://old.reddit.com/r/brasil?x=1")).toBe(`${pagina}?site=old.reddit.com`);
     expect(redirecionar("http://reddit.com:8080/")).toBe(`${pagina}?site=reddit.com`);
     expect(paginaDeBloqueioDa("https://www.instagram.com/p/1", pagina)).toBe(`${pagina}?site=www.instagram.com`);

@@ -50,7 +50,8 @@ export const statusDasOpcoes = (estado) => STATUS[estado] ?? STATUS["fora-do-ar"
 
 /**
  * Uma regra por site; `requestDomains` já casa os subdomínios. O redirecionamento leva o host tentado
- * (`\\1`, ex. old.reddit.com) para a página de bloqueio, que fica em `pagina` (a URL da extensão).
+ * (`\1`, ex. old.reddit.com) para a página de bloqueio, que fica em `pagina` (a URL da extensão). O filtro casa a URL
+ * inteira: o navegador troca só o trecho casado, e o resto da URL iria colado no host.
  */
 export function regrasDeBloqueio(lista, bloquear, pagina) {
   if (!bloquear) return [];
@@ -58,7 +59,7 @@ export function regrasDeBloqueio(lista, bloquear, pagina) {
     id: i + 1,
     priority: 1,
     action: { type: "redirect", redirect: { regexSubstitution: `${pagina}?site=\\1` } },
-    condition: { regexFilter: "^https?://([^/:?#]+)", requestDomains: [dominio], resourceTypes: ["main_frame"] },
+    condition: { regexFilter: "^https?://([^/:?#]+).*$", requestDomains: [dominio], resourceTypes: ["main_frame"] },
   }));
 }
 
