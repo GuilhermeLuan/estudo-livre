@@ -1,0 +1,64 @@
+/* Páginas da Extensão de bloqueio: os componentes do BoardUI refeitos em CSS simples sobre tokens.css (sem Tailwind). */
+@import url("tokens.css");
+
+/* Inter (OFL), o subconjunto latino que o app usa. */
+@font-face { font-family: Inter; font-style: normal; font-weight: 100 900; font-display: swap; src: url("inter-latin.woff2") format("woff2"); }
+
+:root { color-scheme: light dark; --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.05); }
+@media (prefers-color-scheme: dark) { :root { --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.18); } }
+
+* { box-sizing: border-box; margin: 0; }
+body {
+  min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 20px; padding: 40px 16px;
+  background: var(--color-background-full); color: var(--color-text-primary); font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+}
+
+.cartao {
+  display: grid; gap: 24px; width: min(420px, 100%); padding: 32px; border-radius: 24px;
+  border: 1px solid var(--color-separator-border); background: var(--color-background-primary-default); box-shadow: var(--shadow-xs);
+}
+.cartao.largo { width: min(520px, 100%); }
+.cabecalho { display: grid; gap: 16px; }
+.marca { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--gradient-button-primary-default); color: var(--color-text-white); }
+.textos { display: grid; gap: 4px; }
+
+.titulo { font-size: var(--text-title-2-medium); line-height: var(--text-title-2-medium--line-height); letter-spacing: var(--text-title-2-medium--letter-spacing); font-weight: var(--text-title-2-medium--font-weight); }
+.corpo { font-size: var(--text-body-regular); line-height: var(--text-body-regular--line-height); font-weight: var(--text-body-regular--font-weight); }
+.corpo-medio { font-size: var(--text-body-medium); line-height: var(--text-body-medium--line-height); font-weight: var(--text-body-medium--font-weight); }
+.legenda { font-size: var(--text-caption-1-regular); line-height: var(--text-caption-1-regular--line-height); color: var(--color-text-tertiary); }
+.secundario { color: var(--color-text-secondary); }
+.erro { color: var(--color-text-error-primary); }
+.erro:empty, .aviso:empty { display: none; }
+
+button { font: inherit; cursor: pointer; border: 0; display: inline-flex; align-items: center; justify-content: center; gap: 4px; white-space: nowrap; }
+button:focus-visible, input:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--color-border-focus-ring); }
+.botao { height: 36px; padding: 8px 12px; border-radius: 10px; }
+.botao.pequeno { height: 32px; padding: 6px 10px; border-radius: 8px; }
+.botao.primario { width: 100%; background: var(--gradient-button-primary-default); color: var(--color-text-white); box-shadow: var(--shadow-xs); }
+.botao.primario:hover { background: var(--gradient-button-primary-hover); }
+.botao.secundario { background: var(--color-background-primary-default); color: var(--color-text-primary); border: 1px solid var(--color-border-button-default); box-shadow: var(--shadow-xs); }
+.botao.secundario:hover { background: var(--color-background-primary-hover); border-color: var(--color-border-button-hover); }
+.botao.fantasma { background: var(--color-button-ghost-background); color: var(--color-button-ghost-foreground); }
+.botao.fantasma:hover { background: var(--color-button-ghost-hover); }
+svg { flex-shrink: 0; fill: currentColor; }
+
+.campo { display: grid; gap: 8px; }
+input {
+  font: inherit; width: 100%; height: 36px; padding: 8px 12px; border-radius: 10px; border: 0; color: var(--color-text-primary);
+  background: var(--color-background-primary-default); box-shadow: inset 0 0 0 1px var(--color-border-button-default);
+}
+input:hover { box-shadow: inset 0 0 0 1px var(--color-border-button-hover); }
+input::placeholder { color: var(--color-text-placeholder); }
+
+.status { display: flex; align-items: center; gap: 8px; }
+.chip { flex-shrink: 0; border-radius: 6px; padding: 2px 6px; font-size: var(--text-caption-1-medium); line-height: var(--text-caption-1-medium--line-height); font-weight: var(--text-caption-1-medium--font-weight); }
+.chip.lime { background: var(--color-status-lime-background); color: var(--color-status-lime-text); }
+.chip.rose { background: var(--color-status-rose-background); color: var(--color-status-rose-text); }
+.chip.neutral { background: var(--color-background-secondary-default); color: var(--color-text-secondary); }
+
+.sites { display: grid; gap: 4px; }
+.sites-cabecalho { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 4px; }
+.lista { list-style: none; padding: 0; display: grid; }
+.lista li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 0; }
+.adicionar { display: flex; gap: 8px; padding-top: 8px; }
+.aviso { color: var(--color-text-secondary); }

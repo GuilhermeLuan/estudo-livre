@@ -134,6 +134,24 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: proofs C57 (tests)
 - last seen: 2026-11-25T23:55:08Z
 
+### L-021 - Ao testar uma regra declarativeNetRequest com regexSubstitution, emule o navegador trocando só o trecho que o regexFilter casa; um filtro sem .*$ deixa o resto da URL colado na substituição.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `extensao` · harmful: 0
+- features: bloqueio-de-sites
+- evidence: C8 / extensao/regras.js regrasDeBloqueio (extensao)
+- last seen: 2026-12-09T00:27:21Z
+
+### L-022 - Quando o critério diz 'o domínio tentado', a página de bloqueio precisa receber o host da URL pedida, não o item da lista que casou.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `extensao` · harmful: 0
+- features: bloqueio-de-sites
+- evidence: AC 8 / C12 (extensao)
+- last seen: 2026-12-09T00:27:21Z
+
+### L-023 - Provar que algo fica fora da imagem Docker pelo .dockerignore, não por grep no Dockerfile, que passa mesmo se o estágio final copiar a árvore inteira.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `docker` · harmful: 0
+- features: bloqueio-de-sites
+- evidence: C33 (docker)
+- last seen: 2026-12-09T00:27:21Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.

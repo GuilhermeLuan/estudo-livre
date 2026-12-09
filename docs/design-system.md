@@ -58,6 +58,10 @@ Instalados de `list_components` do MCP do BoardUI: Button, IconButton, LinkButto
 - Progress: trilho `ProgressTrack`; azul no andamento, `text-chart-2` (verde) quando a etapa fecha 100%.
 - Modal: no computador centralizado; abaixo de 1024px abre como folha colada ao rodapé (`sheetOnMobile`).
 
+## Páginas da Extensão de bloqueio
+
+A extensão (`extensao/`) não tem Tailwind nem build, então a página de bloqueio e as opções refazem os componentes do BoardUI (Button, Input, Chip, o cartão da tela Entrar) em CSS simples, em `extensao/estilos.css`, sobre as variáveis CSS do tema. Essas variáveis vêm de `extensao/tokens.css`, gerado por `node scripts/tokens-da-extensao.mjs` a partir de `src/styles/theme.css` e `typography.css`: rode o script ao mudar o tema (um teste falha se o arquivo ficar desatualizado). O tema segue o do sistema: claro suave ou escuro. Frames: seção "Extensão de bloqueio (validação)" no Figma.
+
 ## Componentes do produto
 
 - **Sidebar** (`src/app/navegacao.tsx`): marca, Hoje, Estatísticas, a seção Ciclos (um item por Ciclo e um "+" para `/ciclos/novo`), o cartão do Cronômetro, Backup, Usuários (só Admin), Sair e o cartão do usuário (abre o seletor de tema). O item da rota atual usa o gradiente do botão primário e `aria-current="page"`. Recolhida, cada item mostra só o ícone (o nome fica em `sr-only` e no `title`), o Counter vira selo no canto do ícone, o cartão do usuário vira só o avatar e o cartão do Cronômetro vira a variante `mini` (ícone e tempo; clicar pausa ou retoma).

@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 21,
+  "next_id": 24,
   "lessons": [
     {
       "id": "L-001",
@@ -364,6 +364,60 @@
       ],
       "created": "2026-11-25T23:55:08Z",
       "last_seen": "2026-11-25T23:55:08Z"
+    },
+    {
+      "id": "L-021",
+      "key": "weak_test::ao testar uma regra declarativenetrequest com regexsubstitution emule o navegador trocando so o trecho que o regexfilter casa um filtro sem deixa o resto da url colado na substituicao",
+      "text": "Ao testar uma regra declarativeNetRequest com regexSubstitution, emule o navegador trocando só o trecho que o regexFilter casa; um filtro sem .*$ deixa o resto da URL colado na substituição.",
+      "signal": "weak_test",
+      "scope": "extensao",
+      "status": "candidate",
+      "features": [
+        "bloqueio-de-sites"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C8 / extensao/regras.js regrasDeBloqueio (extensao)"
+      ],
+      "created": "2026-12-09T00:27:21Z",
+      "last_seen": "2026-12-09T00:27:21Z"
+    },
+    {
+      "id": "L-022",
+      "key": "ac_gap::quando o criterio diz o dominio tentado a pagina de bloqueio precisa receber o host da url pedida nao o item da lista que casou",
+      "text": "Quando o critério diz 'o domínio tentado', a página de bloqueio precisa receber o host da URL pedida, não o item da lista que casou.",
+      "signal": "ac_gap",
+      "scope": "extensao",
+      "status": "candidate",
+      "features": [
+        "bloqueio-de-sites"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "AC 8 / C12 (extensao)"
+      ],
+      "created": "2026-12-09T00:27:21Z",
+      "last_seen": "2026-12-09T00:27:21Z"
+    },
+    {
+      "id": "L-023",
+      "key": "weak_test::provar que algo fica fora da imagem docker pelo dockerignore nao por grep no dockerfile que passa mesmo se o estagio final copiar a arvore inteira",
+      "text": "Provar que algo fica fora da imagem Docker pelo .dockerignore, não por grep no Dockerfile, que passa mesmo se o estágio final copiar a árvore inteira.",
+      "signal": "weak_test",
+      "scope": "docker",
+      "status": "candidate",
+      "features": [
+        "bloqueio-de-sites"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C33 (docker)"
+      ],
+      "created": "2026-12-09T00:27:21Z",
+      "last_seen": "2026-12-09T00:27:21Z"
     }
   ]
 }
