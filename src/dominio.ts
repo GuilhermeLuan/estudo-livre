@@ -6,6 +6,10 @@ export type TipoDeEstudo = (typeof TIPOS_DE_ESTUDO)[number];
 /** As Metas do pomodoro aceitas, em minutos; sem Meta, o Cronômetro está no modo Livre. */
 export const METAS_DO_POMODORO = [30, 50] as const;
 
+/** As durações de Descanso aceitas, em minutos, e a de quem nunca escolheu. */
+export const DESCANSOS = [5, 6, 7, 8, 9, 10] as const;
+export const DESCANSO_PADRAO = 5;
+
 export const LIMITES_DO_REGISTRO = {
   duracaoMaximaMinutos: 24 * 60,
   questoesMaximas: 1000,

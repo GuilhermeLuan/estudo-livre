@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { adicionarEtapa, criarCiclo, iniciarCronometro, obterConfiguracao, obterCronometro, pararCronometro, salvarMetaPadrao, ValidacaoError } from "@/casos-de-uso";
+import { adicionarEtapa, criarCiclo, iniciarCronometro, obterConfiguracao, obterCronometro, pararCronometro, salvarDescansoPadrao, salvarMetaPadrao, ValidacaoError } from "@/casos-de-uso";
 import { bancoDeTeste, cadastrar, limparBanco } from "./apoio";
 
 const db = bancoDeTeste();
@@ -37,7 +37,7 @@ describe("pomodoro: a Meta do Cronômetro", () => {
 describe("configurações: modo padrão do Iniciar", () => {
   it("quem nunca salvou fica no modo Livre", async () => {
     const ana = await cadastrar(db, "ana@exemplo.com");
-    expect(await obterConfiguracao(db, ana)).toEqual({ metaPadraoMinutos: null });
+    expect(await obterConfiguracao(db, ana)).toEqual({ metaPadraoMinutos: null, descansoPadraoMinutos: 5 });
   });
 
   it("salvar troca o padrão, e salvar de novo sobrescreve", async () => {
@@ -45,14 +45,29 @@ describe("configurações: modo padrão do Iniciar", () => {
     const bia = await cadastrar(db, "bia@exemplo.com");
     await salvarMetaPadrao(db, ana, 50);
     await salvarMetaPadrao(db, ana, 30);
-    expect(await obterConfiguracao(db, ana)).toEqual({ metaPadraoMinutos: 30 });
-    expect(await obterConfiguracao(db, bia)).toEqual({ metaPadraoMinutos: null });
+    expect(await obterConfiguracao(db, ana)).toEqual({ metaPadraoMinutos: 30, descansoPadraoMinutos: 5 });
+    expect(await obterConfiguracao(db, bia)).toEqual({ metaPadraoMinutos: null, descansoPadraoMinutos: 5 });
     await salvarMetaPadrao(db, ana, null);
-    expect(await obterConfiguracao(db, ana)).toEqual({ metaPadraoMinutos: null });
+    expect(await obterConfiguracao(db, ana)).toEqual({ metaPadraoMinutos: null, descansoPadraoMinutos: 5 });
   });
 
   it("padrão inválido é recusado", async () => {
     const ana = await cadastrar(db, "ana@exemplo.com");
     await expect(salvarMetaPadrao(db, ana, 45)).rejects.toBeInstanceOf(ValidacaoError);
+  });
+});
+
+describe("configurações: descanso padrão", () => {
+  it("salvar o descanso mantém o modo do Iniciar", async () => {
+    const ana = await cadastrar(db, "ana@exemplo.com");
+    await salvarMetaPadrao(db, ana, 50);
+    await salvarDescansoPadrao(db, ana, 8);
+    expect(await obterConfiguracao(db, ana)).toEqual({ metaPadraoMinutos: 50, descansoPadraoMinutos: 8 });
+  });
+
+  it("descanso fora de 5 a 10 minutos é recusado", async () => {
+    const ana = await cadastrar(db, "ana@exemplo.com");
+    await expect(salvarDescansoPadrao(db, ana, 4)).rejects.toBeInstanceOf(ValidacaoError);
+    await expect(salvarDescansoPadrao(db, ana, 11)).rejects.toBeInstanceOf(ValidacaoError);
   });
 });

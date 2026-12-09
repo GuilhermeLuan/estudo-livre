@@ -91,15 +91,19 @@ Medidor único por usuário, com pausa, que ao parar abre um registro de estudo 
 _Evitar_: Timer
 
 **Pomodoro**:
-Modo do Cronômetro com uma Meta do pomodoro: conta para trás, avisa ao atingir a Meta e segue contando até o Usuário parar.
+Modo do Cronômetro com uma Meta do pomodoro: conta para trás, avisa com um som ao atingir a Meta e segue contando até o Usuário parar.
 _Evitar_: Ciclo pomodoro, sessão
 
 **Meta do pomodoro**:
 Duração de 30 ou 50 minutos de tempo estudado, fixada ao iniciar o Cronômetro. Sem Meta, o Cronômetro está no modo Livre.
 _Evitar_: Alvo, duração do pomodoro
 
+**Descanso**:
+Pausa de 5 a 10 minutos que o Usuário começa ao parar um Pomodoro que atingiu a Meta. Conta para trás só no aparelho e toca um som ao acabar.
+_Evitar_: Pausa, intervalo
+
 **Configurações**:
-Preferências do Usuário; hoje, o modo que o botão Iniciar usa (Livre ou um Pomodoro).
+Preferências do Usuário: o modo que o botão Iniciar usa (Livre ou um Pomodoro) e a duração padrão do Descanso.
 _Evitar_: Preferências, ajustes
 
 ### Revisão

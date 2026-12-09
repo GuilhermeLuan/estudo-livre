@@ -26,7 +26,7 @@ function LinhaDeAtalho({ href, icone: Icone, titulo, descricao }: { href: string
 /** As preferências da conta: Cronômetro, tema e os atalhos para Backup e, para admins, Usuários. */
 export default async function PaginaDeConfiguracoes() {
   const usuarioLogado = await exigirUsuario();
-  const [{ metaPadraoMinutos }, { usuario }] = await Promise.all([obterConfiguracao(obterDb(), usuarioLogado), obterHome(obterDb(), usuarioLogado)]);
+  const [{ metaPadraoMinutos, descansoPadraoMinutos }, { usuario }] = await Promise.all([obterConfiguracao(obterDb(), usuarioLogado), obterHome(obterDb(), usuarioLogado)]);
   return (
     <section aria-labelledby="h-configuracoes" className="grid gap-5">
       <div className="grid gap-1">
@@ -35,7 +35,7 @@ export default async function PaginaDeConfiguracoes() {
         </h1>
         <p className="text-body-regular text-text-secondary">Preferências da sua conta</p>
       </div>
-      <ConfiguracoesDoCronometro metaPadrao={metaPadraoMinutos} />
+      <ConfiguracoesDoCronometro metaPadrao={metaPadraoMinutos} descansoPadrao={descansoPadraoMinutos} />
       <section aria-labelledby="h-tema" className={CARTAO}>
         <div className="grid gap-1">
           <h2 id="h-tema" className="flex items-center gap-2 text-title-3-medium text-text-primary">
