@@ -102,6 +102,18 @@ _Evitar_: Alvo, duração do pomodoro
 Preferências do Usuário; hoje, o modo que o botão Iniciar usa (Livre ou um Pomodoro).
 _Evitar_: Preferências, ajustes
 
+**Extensão de bloqueio**:
+Extensão do navegador que bloqueia os Sites bloqueados enquanto o Cronômetro do Usuário está rodando, no Livre ou no Pomodoro. Pausado, parado ou quando não consegue ler o Cronômetro, libera tudo.
+_Evitar_: Bloqueador, plugin
+
+**Sites bloqueados**:
+Lista de domínios que a Extensão de bloqueio bloqueia, com seus subdomínios; fica na extensão, não no servidor nem no backup.
+_Evitar_: Lista negra, blocklist
+
+**Distratores comuns**:
+Lista pronta de redes sociais e streaming que a Extensão de bloqueio acrescenta aos Sites bloqueados num clique; não inclui o YouTube, por causa das aulas.
+_Evitar_: Sites proibidos
+
 ### Revisão
 
 **Cartão de revisão**:
