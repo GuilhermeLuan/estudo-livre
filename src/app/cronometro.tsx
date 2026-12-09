@@ -40,11 +40,11 @@ function useSegundos(segundos: number, rodando: boolean) {
 }
 
 /** No Pomodoro, conta para trás até a Meta e, passada a Meta, mostra o total estudado. */
-function Tempo({ total, metaMinutos, className }: { total: number; metaMinutos: number | null; className?: string }) {
+function Tempo({ total, metaMinutos, curto, className }: { total: number; metaMinutos: number | null; curto?: boolean; className?: string }) {
   const meta = (metaMinutos ?? 0) * 60;
   return (
     <span className={cx("tabular-nums", className)} role="timer" aria-live="off">
-      {metaMinutos ? relogioCurto(total < meta ? meta - total : total) : relogio(total)}
+      {metaMinutos ? relogioCurto(total < meta ? meta - total : total) : curto ? relogioCurto(total) : relogio(total)}
     </span>
   );
 }
@@ -290,7 +290,7 @@ function MetaDoPomodoro({ total, metaMinutos }: { total: number; metaMinutos: nu
  * O card do Cronômetro: `cartao` na Sidebar, `grande` no topo da Hoje no celular e `faixa` compacta
  * acima da barra de abas nas outras rotas. Mostra também o Descanso; sem os dois, não desenha nada.
  */
-export function CartaoDoCronometro({ variante }: { variante: "cartao" | "grande" | "faixa" }) {
+export function CartaoDoCronometro({ variante }: { variante: "cartao" | "grande" | "faixa" | "mini" }) {
   const { ativo, descanso } = useCronometro();
   if (!ativo && !descanso) return null;
   // Registro cancelado: o Cronômetro parado continua e o Descanso aparece acima dele.
@@ -303,13 +303,32 @@ export function CartaoDoCronometro({ variante }: { variante: "cartao" | "grande"
   );
 }
 
-function ConteudoDoCartao({ ativo, variante }: { ativo: CronometroAtivo; variante: "cartao" | "grande" | "faixa" }) {
+function ConteudoDoCartao({ ativo, variante }: { ativo: CronometroAtivo; variante: "cartao" | "grande" | "faixa" | "mini" }) {
   const { pendente, pausarOuRetomar, pararERegistrar, descartar } = useCronometro();
   const total = useSegundos(ativo.segundos, ativo.rodando);
   const { metaMinutos } = ativo;
   const metaAtingida = !!metaMinutos && total >= metaMinutos * 60;
   const tempo = <Tempo total={total} metaMinutos={metaMinutos} />;
   const quem = `${ativo.materia} · ${ativo.ciclo}`;
+
+  // Na Sidebar recolhida: só o ícone e o tempo; clicar pausa ou retoma.
+  if (variante === "mini")
+    return (
+      <button
+        type="button"
+        disabled={pendente}
+        onClick={pausarOuRetomar}
+        aria-label={`${ativo.rodando ? "Pausar" : "Retomar"} o cronômetro de ${quem}`}
+        title={quem}
+        className={cx(
+          "grid justify-items-center gap-0.5 rounded-xl border border-separator-border bg-background-primary-default py-2 text-caption-2-medium outline-none hover:bg-background-secondary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring",
+          metaAtingida ? "text-text-primary" : "text-text-secondary",
+        )}
+      >
+        {ativo.rodando ? <RiTimerLine className="size-4 text-accent-500" aria-hidden /> : <RiPauseLine className="size-4" aria-hidden />}
+        <Tempo total={total} metaMinutos={metaMinutos} curto />
+      </button>
+    );
 
   if (variante === "faixa")
     return (
@@ -423,7 +442,7 @@ function useRestante(fim: number) {
   return Math.max(0, Math.ceil((fim - agora) / 1000));
 }
 
-function CartaoDoDescanso({ descanso, variante }: { descanso: Descanso; variante: "cartao" | "grande" | "faixa" }) {
+function CartaoDoDescanso({ descanso, variante }: { descanso: Descanso; variante: "cartao" | "grande" | "faixa" | "mini" }) {
   const { pularDescanso } = useCronometro();
   const restante = useRestante(descanso.fim);
   const tempo = (
@@ -431,6 +450,15 @@ function CartaoDoDescanso({ descanso, variante }: { descanso: Descanso; variante
       {relogioCurto(restante)}
     </span>
   );
+
+  // Na Sidebar recolhida: só o ícone e o tempo; Pular fica no cartão da Sidebar aberta.
+  if (variante === "mini")
+    return (
+      <div role="region" aria-label="Descanso" title="Descanso" className="grid justify-items-center gap-0.5 rounded-xl border border-separator-border bg-background-primary-default py-2 text-caption-2-medium text-text-secondary">
+        <RiCupLine className="size-4 text-accent-500" aria-hidden />
+        {tempo}
+      </div>
+    );
 
   if (variante === "faixa")
     return (

@@ -45,7 +45,7 @@ function Linha({ etapa, posicao, proxima, somenteLeitura, aoEditar, aoRemover }:
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cx(
-        "grid grid-cols-[auto_28px_1fr_auto] items-center gap-x-3 gap-y-1 px-3 py-3 max-lg:grid-rows-[auto_auto] lg:grid-cols-[auto_28px_minmax(0,1fr)_64px_minmax(120px,200px)_44px_112px_auto]",
+        "grid grid-cols-[auto_28px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-3 py-3 @max-4xl:grid-rows-[auto_auto] @4xl:grid-cols-[auto_28px_minmax(0,1fr)_64px_minmax(120px,200px)_44px_112px_auto]",
         proxima && "bg-pill-tab-blue-selected-background",
         isDragging && "relative z-10 rounded-xl bg-background-primary-default shadow-md",
       )}
@@ -62,10 +62,10 @@ function Linha({ etapa, posicao, proxima, somenteLeitura, aoEditar, aoRemover }:
       </button>}
       <span className="grid size-6 place-items-center rounded-md bg-background-secondary-default text-caption-1-medium text-text-secondary">{posicao}</span>
       <span className="min-w-0 truncate text-body-medium text-text-primary">{etapa.nome}</span>
-      <span className="text-body-regular text-text-secondary tabular-nums max-lg:hidden">{tempoHM(etapa.cargaMinutos)}</span>
-      <ProgressTrack percentage={percentual} size="sm" className={cx(percentual === 100 ? "text-chart-2" : "text-accent-500", "max-lg:col-start-3 max-lg:row-start-2")} />
-      <span className="text-body-regular text-text-secondary tabular-nums max-lg:hidden">{percentual}%</span>
-      <Chip variant="caption" color={corDaSituacao(situacao)} className="justify-self-start max-lg:hidden">
+      <span className="text-body-regular text-text-secondary tabular-nums @max-4xl:hidden">{tempoHM(etapa.cargaMinutos)}</span>
+      <ProgressTrack percentage={percentual} size="sm" className={cx(percentual === 100 ? "text-chart-2" : "text-accent-500", "@max-4xl:col-start-3 @max-4xl:row-start-2")} />
+      <span className="text-body-regular text-text-secondary tabular-nums @max-4xl:hidden">{percentual}%</span>
+      <Chip variant="caption" color={corDaSituacao(situacao)} className="justify-self-start @max-4xl:hidden">
         {situacao}
       </Chip>
       {somenteLeitura ? <span className="size-8" /> : <Dropdown>
@@ -120,8 +120,8 @@ export function ListaEtapas({ cicloId, etapas, proximaId, somenteLeitura = false
     );
 
   return (
-    <div className="overflow-hidden rounded-3xl border border-border-table bg-background-primary-default">
-      <div className="grid grid-cols-[auto_28px_minmax(0,1fr)_64px_minmax(120px,200px)_44px_112px_auto] gap-x-3 border-b border-border-table px-3 py-2.5 text-caption-1-regular text-text-secondary max-lg:hidden" aria-hidden>
+    <div className="@container overflow-hidden rounded-3xl border border-border-table bg-background-primary-default">
+      <div className="grid grid-cols-[auto_28px_minmax(0,1fr)_64px_minmax(120px,200px)_44px_112px_auto] gap-x-3 border-b border-border-table px-3 py-2.5 text-caption-1-regular text-text-secondary @max-4xl:hidden" aria-hidden>
         <span className="w-7" />
         <span>#</span>
         <span>Matéria</span>
