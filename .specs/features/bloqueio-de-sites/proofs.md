@@ -1,6 +1,6 @@
 # bloqueio-de-sites proofs
 
-**HEAD**: fd11a23
+**HEAD**: 9660752
 **Tree**: clean
 **Shell**: /bin/sh
 **Result**: 44 pass, 0 fail
@@ -59,19 +59,19 @@
 ```
 
 stderr | tests/api-cronometro.test.ts > GET /api/cronometro > sem Cronômetro responde 200 rodando false
-2026-12-09T00:26:58.361Z WARN [Better Auth]: [better-auth] Base URL is not set. Set the baseURL option or BETTER_AUTH_URL env, or use a dynamic baseURL with allowedHosts for multi-host setups. Without it the origin is derived from the incoming request, and callbacks and redirects may not work correctly.
+2026-12-09T00:27:25.518Z WARN [Better Auth]: [better-auth] Base URL is not set. Set the baseURL option or BETTER_AUTH_URL env, or use a dynamic baseURL with allowedHosts for multi-host setups. Without it the origin is derived from the incoming request, and callbacks and redirects may not work correctly.
 
 stderr | tests/api-cronometro.test.ts > GET /api/cronometro > sem cookie ou com token inválido responde 401 Sem sessão, sem Location
-2026-12-09T00:26:58.483Z WARN [Better Auth]: [better-auth] Base URL is not set. Set the baseURL option or BETTER_AUTH_URL env, or use a dynamic baseURL with allowedHosts for multi-host setups. Without it the origin is derived from the incoming request, and callbacks and redirects may not work correctly.
+2026-12-09T00:27:25.634Z WARN [Better Auth]: [better-auth] Base URL is not set. Set the baseURL option or BETTER_AUTH_URL env, or use a dynamic baseURL with allowedHosts for multi-host setups. Without it the origin is derived from the incoming request, and callbacks and redirects may not work correctly.
 
 stderr | tests/api-cronometro.test.ts > GET /api/cronometro > cada Usuário recebe o estado do próprio Cronômetro
-2026-12-09T00:26:58.550Z WARN [Better Auth]: [better-auth] Base URL is not set. Set the baseURL option or BETTER_AUTH_URL env, or use a dynamic baseURL with allowedHosts for multi-host setups. Without it the origin is derived from the incoming request, and callbacks and redirects may not work correctly.
+2026-12-09T00:27:25.711Z WARN [Better Auth]: [better-auth] Base URL is not set. Set the baseURL option or BETTER_AUTH_URL env, or use a dynamic baseURL with allowedHosts for multi-host setups. Without it the origin is derived from the incoming request, and callbacks and redirects may not work correctly.
 
 stderr | tests/api-cronometro.test.ts > GET /api/cronometro > cada Usuário recebe o estado do próprio Cronômetro
-2026-12-09T00:26:58.601Z WARN [Better Auth]: [better-auth] Base URL is not set. Set the baseURL option or BETTER_AUTH_URL env, or use a dynamic baseURL with allowedHosts for multi-host setups. Without it the origin is derived from the incoming request, and callbacks and redirects may not work correctly.
+2026-12-09T00:27:25.761Z WARN [Better Auth]: [better-auth] Base URL is not set. Set the baseURL option or BETTER_AUTH_URL env, or use a dynamic baseURL with allowedHosts for multi-host setups. Without it the origin is derived from the incoming request, and callbacks and redirects may not work correctly.
 
 stderr | tests/api-cronometro.test.ts > GET /api/cronometro > 200 e 401 trazem Cache-Control no-store
-2026-12-09T00:26:59.091Z WARN [Better Auth]: [better-auth] Base URL is not set. Set the baseURL option or BETTER_AUTH_URL env, or use a dynamic baseURL with allowedHosts for multi-host setups. Without it the origin is derived from the incoming request, and callbacks and redirects may not work correctly.
+2026-12-09T00:27:25.979Z WARN [Better Auth]: [better-auth] Base URL is not set. Set the baseURL option or BETTER_AUTH_URL env, or use a dynamic baseURL with allowedHosts for multi-host setups. Without it the origin is derived from the incoming request, and callbacks and redirects may not work correctly.
 ```
 
 `grep -qx "extensao" .dockerignore && ! grep -n "extensao" Dockerfile` - exit 0
