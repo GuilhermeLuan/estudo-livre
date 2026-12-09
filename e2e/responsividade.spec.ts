@@ -17,6 +17,7 @@ test("nenhuma tela estoura a largura, do celular ao computador", async ({ page }
   await page.getByLabel("Questões da prova de Língua Portuguesa e Interpretação de Textos").fill("10");
   await page.getByRole("button", { name: "Criar ciclo" }).click();
   await expect(page.getByRole("heading", { name: nome, level: 1 })).toBeVisible();
+  const paginaDoCiclo = page.url();
 
   for (const width of [360, 768, 1024, 1180, 1280, 1440]) {
     await page.setViewportSize({ width, height: 900 });
@@ -25,6 +26,10 @@ test("nenhuma tela estoura a largura, do celular ao computador", async ({ page }
       const { scroll, vw } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, vw: document.documentElement.clientWidth }));
       expect(scroll, `${rota} em ${width}px`).toBeLessThanOrEqual(vw);
     }
+    // As colunas fixas da tabela de Etapas espremiam a Matéria até sobrar só a inicial.
+    await page.goto(paginaDoCiclo);
+    const materia = (await page.locator("ol").getByText("Língua Portuguesa e Interpretação de Textos").boundingBox())!;
+    expect(materia.width, `matéria da etapa em ${width}px`).toBeGreaterThanOrEqual(150);
     await page.goto("/");
     // Abaixo de 1024px o cartão de Revisões não aparece na Hoje.
     const cartaoDeRevisoes = page.getByRole("heading", { name: "Revisões de hoje" });
@@ -36,4 +41,19 @@ test("nenhuma tela estoura a largura, do celular ao computador", async ({ page }
       expect(lado || abaixo, `cartão do ciclo sobre as Revisões em ${width}px`).toBe(true);
     }
   }
+
+  // A Sidebar recolhe para uma faixa de ícones, o conteúdo ocupa o espaço e a escolha sobrevive ao recarregar.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(paginaDoCiclo);
+  const sidebar = page.getByRole("complementary", { name: "Navegação" });
+  const largaDaMateria = (await page.locator("ol").getByText("Língua Portuguesa e Interpretação de Textos").boundingBox())!.width;
+  await page.getByRole("button", { name: "Recolher menu" }).click();
+  await page.reload();
+  expect((await sidebar.boundingBox())!.width).toBeLessThan(80);
+  await expect(sidebar.getByRole("link", { name: "Hoje" })).toBeVisible();
+  expect((await page.locator("ol").getByText("Língua Portuguesa e Interpretação de Textos").boundingBox())!.width).toBeGreaterThan(largaDaMateria);
+  const { scroll, vw } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, vw: document.documentElement.clientWidth }));
+  expect(scroll).toBeLessThanOrEqual(vw);
+  await page.getByRole("button", { name: "Expandir menu" }).click();
+  expect((await sidebar.boundingBox())!.width).toBeGreaterThan(200);
 });

@@ -10,10 +10,12 @@ import {
   RiLogoutBoxRLine,
   RiRefreshLine,
   RiSettings4Line,
+  RiSidebarFoldLine,
+  RiSidebarUnfoldLine,
 } from "@remixicon/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Avatar } from "@/components/base/avatar/avatar";
 import { Chip } from "@/components/base/badges/chip";
 import { Counter } from "@/components/base/badges/counter";
@@ -49,15 +51,15 @@ function ItemDeNavegacao({ href, selecionado, icone: Icone, contador, titulo, ch
     <Link
       href={href}
       aria-current={selecionado ? "page" : undefined}
-      title={titulo}
+      title={titulo ?? (typeof children === "string" ? children : undefined)}
       className={cx(
-        "flex h-9 items-center gap-2 rounded-xl px-2 text-body-medium outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring",
+        "relative flex h-9 items-center gap-2 rounded-xl px-2 text-body-medium group-data-recolhida/sidebar:justify-center outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring",
         selecionado ? "bg-button-primary text-text-white shadow-xs" : "text-text-secondary hover:bg-background-secondary-hover",
       )}
     >
       <Icone className="size-5 shrink-0" aria-hidden />
-      <span className="min-w-0 flex-1 truncate">{children}</span>
-      {!!contador && <Counter color={selecionado ? "primary" : "neutral"}>{contador}</Counter>}
+      <span className="min-w-0 flex-1 truncate group-data-recolhida/sidebar:sr-only">{children}</span>
+      {!!contador && <Counter color={selecionado ? "primary" : "neutral"} className="group-data-recolhida/sidebar:absolute group-data-recolhida/sidebar:-end-1 group-data-recolhida/sidebar:-top-1">{contador}</Counter>}
     </Link>
   );
 }
@@ -66,19 +68,19 @@ function ItemDeNavegacao({ href, selecionado, icone: Icone, contador, titulo, ch
 function CartaoDoUsuario({ usuario }: Pick<DadosDoMenu, "usuario">) {
   return (
     <Dropdown>
-      <DropdownTrigger className="flex w-full items-center gap-2 rounded-xl bg-background-secondary-hover p-2 text-start" aria-label="Conta">
+      <DropdownTrigger className="flex w-full items-center gap-2 rounded-xl bg-background-secondary-hover p-2 text-start group-data-recolhida/sidebar:justify-center group-data-recolhida/sidebar:bg-transparent group-data-recolhida/sidebar:p-0" aria-label="Conta">
         <Avatar size="md" color="blue" initials={iniciais(usuario.nome)} />
-        <span className="grid min-w-0 flex-1">
+        <span className="grid min-w-0 flex-1 group-data-recolhida/sidebar:hidden">
           <span className="truncate text-body-medium text-text-primary">{usuario.nome}</span>
           <span className="truncate text-caption-1-regular text-text-secondary">{usuario.email}</span>
         </span>
         {usuario.admin && (
-          <Chip variant="caption" color="blue">
+          <Chip variant="caption" color="blue" className="group-data-recolhida/sidebar:hidden">
             Admin
           </Chip>
         )}
       </DropdownTrigger>
-      <DropdownPopover aria-label="Conta" placement="top start" className={cx("w-(--trigger-width)", MENU_POPOVER_COMPACT)}>
+      <DropdownPopover aria-label="Conta" placement="top start" className={cx("w-(--trigger-width) min-w-40", MENU_POPOVER_COMPACT)}>
         <DropdownItem className={cx(MENU_ITEM_COMPACT, "text-body-medium")} onSelect={() => void sair()}>
           <RiLogoutBoxRLine className="size-4 shrink-0 text-foreground-icon-secondary" aria-hidden />
           Sair
@@ -88,15 +90,43 @@ function CartaoDoUsuario({ usuario }: Pick<DadosDoMenu, "usuario">) {
   );
 }
 
-/** A Sidebar do computador (≥ 1024px). */
-export function Sidebar({ usuario, ciclos, arquivados, revisoes }: DadosDoMenu) {
+/**
+ * A Sidebar do computador (≥ 1024px). Recolhida, vira uma faixa de ícones; a escolha fica no cookie `sidebar`
+ * para a página já chegar do servidor no tamanho certo. O `<main>` acompanha pelo `peer-data-recolhida`.
+ */
+export function Sidebar({ usuario, ciclos, arquivados, revisoes, recolhidaInicial = false }: DadosDoMenu & { recolhidaInicial?: boolean }) {
   const caminho = usePathname();
+  const [recolhida, setRecolhida] = useState(recolhidaInicial);
+  function alternar() {
+    document.cookie = `sidebar=${recolhida ? "" : "recolhida"}; path=/; max-age=31536000; samesite=lax`;
+    setRecolhida(!recolhida);
+  }
+  const IconeDoBotao = recolhida ? RiSidebarUnfoldLine : RiSidebarFoldLine;
   return (
-    <aside aria-label="Navegação" className="fixed top-3 bottom-3 left-3 z-30 hidden w-[260px] flex-col gap-1 overflow-y-auto rounded-3xl border border-separator-border bg-background-secondary-default p-3 lg:flex">
-      <Link href="/" className="mb-2 flex items-center gap-2 rounded-xl px-1 py-1.5 text-headline-medium text-text-primary">
-        <IconeDaMarca className="size-8 rounded-lg" />
-        Estudo Livre
-      </Link>
+    <aside
+      aria-label="Navegação"
+      data-recolhida={recolhida || undefined}
+      className={cx(
+        "peer group/sidebar fixed top-3 bottom-3 left-3 z-30 hidden flex-col gap-1 overflow-x-hidden overflow-y-auto rounded-3xl border border-separator-border bg-background-secondary-default p-3 lg:flex",
+        recolhida ? "w-[72px]" : "w-[260px]",
+      )}
+    >
+      <div className={cx("mb-2 flex items-center gap-2", recolhida && "flex-col")}>
+        <Link href="/" title="Estudo Livre" className="flex min-w-0 flex-1 items-center gap-2 rounded-xl px-1 py-1.5 text-headline-medium text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring">
+          <IconeDaMarca className="size-8 shrink-0 rounded-lg" />
+          <span className={cx("truncate", recolhida && "sr-only")}>Estudo Livre</span>
+        </Link>
+        <button
+          type="button"
+          onClick={alternar}
+          aria-expanded={!recolhida}
+          aria-label={recolhida ? "Expandir menu" : "Recolher menu"}
+          title={recolhida ? "Expandir menu" : "Recolher menu"}
+          className="grid size-8 shrink-0 place-items-center rounded-lg text-foreground-icon-secondary outline-none hover:bg-background-secondary-hover hover:text-foreground-icon-primary focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+        >
+          <IconeDoBotao className="size-5" aria-hidden />
+        </button>
+      </div>
       <nav aria-label="Principal" className="grid grid-cols-[minmax(0,1fr)] gap-1">
         <ItemDeNavegacao href="/" selecionado={caminho === "/"} icone={RiHome5Line}>
           Hoje
@@ -112,9 +142,9 @@ export function Sidebar({ usuario, ciclos, arquivados, revisoes }: DadosDoMenu) 
         </ItemDeNavegacao>
       </nav>
       <nav aria-label="Ciclos" className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-1">
-        <div className="flex items-center justify-between px-2 text-body-regular text-text-tertiary">
-          Ciclos
-          <Link href="/ciclos/novo" aria-label="Novo ciclo" className="grid size-6 place-items-center rounded-md hover:bg-background-secondary-hover">
+        <div className={cx("flex items-center justify-between px-2 text-body-regular text-text-tertiary", recolhida && "justify-center border-t border-separator-border px-0 pt-3")}>
+          <span className={cx(recolhida && "sr-only")}>Ciclos</span>
+          <Link href="/ciclos/novo" aria-label="Novo ciclo" title="Novo ciclo" className="grid size-6 place-items-center rounded-md hover:bg-background-secondary-hover">
             <RiAddLine className="size-4" aria-hidden />
           </Link>
         </div>
@@ -128,7 +158,7 @@ export function Sidebar({ usuario, ciclos, arquivados, revisoes }: DadosDoMenu) 
         </ItemDeNavegacao>
       </nav>
       <div className="mt-auto grid gap-2 pt-3">
-        <CartaoDoCronometro variante="cartao" />
+        <CartaoDoCronometro variante={recolhida ? "mini" : "cartao"} />
         <nav aria-label="Conta" className="grid grid-cols-[minmax(0,1fr)] gap-1">
           <ItemDeNavegacao href="/configuracoes" selecionado={["/configuracoes", "/backup", "/usuarios"].some((h) => ativoEm(caminho, h))} icone={RiSettings4Line}>
             Configurações
