@@ -7,7 +7,7 @@ import { exigirUsuario } from "@/sessao";
 
 export default async function LayoutApp({ children }: { children: React.ReactNode }) {
   const usuarioLogado = await exigirUsuario();
-  const [{ usuario, ciclos, arquivados }, ativo, topicos, faixasDosCiclos, revisoes, { metaPadraoMinutos }] = await Promise.all([
+  const [{ usuario, ciclos, arquivados }, ativo, topicos, faixasDosCiclos, revisoes, { metaPadraoMinutos, descansoPadraoMinutos }] = await Promise.all([
     obterHome(obterDb(), usuarioLogado),
     obterCronometro(obterDb(), usuarioLogado),
     listarTopicosDasMaterias(obterDb(), usuarioLogado),
@@ -24,7 +24,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
   const sidebarRecolhida = (await cookies()).get("sidebar")?.value === "recolhida";
   const menu = { usuario, ciclos: ciclos.map((c) => ({ id: c.id, nome: c.nome })), arquivados: arquivados.length, revisoes };
   return (
-    <ProvedorDoCronometro ativo={ativo} materias={materias} materiasArquivadas={materiasArquivadas} materiaPadrao={ciclos[0]?.proxima?.materiaId ?? materias[0]?.id ?? ""} metaPadrao={metaPadraoMinutos}>
+    <ProvedorDoCronometro ativo={ativo} materias={materias} materiasArquivadas={materiasArquivadas} materiaPadrao={ciclos[0]?.proxima?.materiaId ?? materias[0]?.id ?? ""} metaPadrao={metaPadraoMinutos} descansoPadrao={descansoPadraoMinutos}>
       <Sidebar {...menu} recolhidaInicial={sidebarRecolhida} />
       <CabecalhoMovel {...menu} />
       <main className="px-4 pt-2 pb-40 lg:ps-[308px] lg:peer-data-recolhida:ps-[120px] lg:pe-6 lg:pt-8 lg:pb-12">

@@ -1,11 +1,13 @@
 "use client";
 
-import { RiDeleteBinLine, RiPauseLine, RiPlayLine, RiStopFill, RiTimerLine } from "@remixicon/react";
+import { RiArrowDownSLine, RiCupLine, RiDeleteBinLine, RiPauseLine, RiPlayLine, RiSkipForwardLine, RiStopFill, RiTimerLine } from "@remixicon/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState, useTransition } from "react";
 import type { CronometroAtivo, CronometroParado } from "@/casos-de-uso";
-import { Button } from "@/components/base/buttons/button";
+import { Button, buttonStyles } from "@/components/base/buttons/button";
+import { Dropdown, DropdownGroup, DropdownItem, DropdownPopover, DropdownTrigger } from "@/components/base/dropdown/dropdown";
+import { DESCANSOS } from "@/dominio";
 import { IconButton } from "@/components/base/buttons/icon-button";
 import { Chip } from "@/components/base/badges/chip";
 import { ProgressTrack } from "@/components/base/progress/progress";
@@ -13,6 +15,7 @@ import { cx } from "@/utils/cx";
 import { descartar, iniciar as iniciarNoServidor, parar, pausar, retomar, type ResultadoDoCronometro } from "./acoes-cronometro";
 import { Aviso } from "./aviso";
 import { type MateriaParaRegistro, RegistroDeEstudo } from "./formulario-de-registro";
+import { liberarSom, tocarSinal } from "./sinal";
 
 const INTERVALO_DE_ATUALIZACAO_MS = 15_000;
 
@@ -79,7 +82,17 @@ type Contexto = {
   pausarOuRetomar: () => void;
   pararERegistrar: () => void;
   descartar: () => void;
+  /** O Descanso em curso, que vive só neste aparelho: quando acaba (em ms) e quantos minutos dura. */
+  descanso: Descanso | null;
+  /** O Descanso sugerido, das Configurações. */
+  descansoPadrao: number;
+  /** Para o Pomodoro, abre o registro e começa o Descanso de `minutos`. */
+  descansar: (minutos: number) => void;
+  pularDescanso: () => void;
 };
+
+type Descanso = { fim: number; minutos: number };
+const CHAVE_DO_DESCANSO = "estudo-livre:descanso";
 
 export type MateriaParaIniciar = { materiaId: string; nome: string; topicoId?: string };
 
@@ -97,11 +110,12 @@ type Props = {
   materiasArquivadas: MateriaParaRegistro[];
   materiaPadrao: string;
   metaPadrao: number | null;
+  descansoPadrao: number;
   children: React.ReactNode;
 };
 
 /** O estado do Cronômetro e o modal de registro, compartilhados pela Sidebar, pela barra de abas e pelas telas. */
-export function ProvedorDoCronometro({ ativo, materias, materiasArquivadas, materiaPadrao, metaPadrao, children }: Props) {
+export function ProvedorDoCronometro({ ativo, materias, materiasArquivadas, materiaPadrao, metaPadrao, descansoPadrao, children }: Props) {
   const router = useRouter();
   const [pendente, executar] = useTransition();
   const [aviso, setAviso] = useState<string | null>(null);
@@ -112,6 +126,34 @@ export function ProvedorDoCronometro({ ativo, materias, materiasArquivadas, mate
     abertura: 0,
     materiaId: "",
   });
+
+  // O Descanso sobrevive a recarregar a página: guardado no aparelho.
+  const [descanso, setDescansoLocal] = useState<Descanso | null>(null);
+  const guardarDescanso = (d: Descanso | null) => {
+    setDescansoLocal(d);
+    if (d) localStorage.setItem(CHAVE_DO_DESCANSO, JSON.stringify(d));
+    else localStorage.removeItem(CHAVE_DO_DESCANSO);
+  };
+  useEffect(() => {
+    try {
+      const salvo = JSON.parse(localStorage.getItem(CHAVE_DO_DESCANSO) ?? "null") as Descanso | null;
+      if (salvo && salvo.fim > Date.now()) setDescansoLocal(salvo);
+      else localStorage.removeItem(CHAVE_DO_DESCANSO);
+    } catch {
+      localStorage.removeItem(CHAVE_DO_DESCANSO);
+    }
+  }, []);
+  useEffect(() => {
+    if (!descanso) return;
+    const t = setTimeout(() => {
+      tocarSinal(false);
+      setAviso("Descanso concluído. Hora de voltar a estudar.");
+      void notificar("Descanso concluído", "Hora de voltar a estudar.");
+      setDescansoLocal(null);
+      localStorage.removeItem(CHAVE_DO_DESCANSO);
+    }, Math.max(0, descanso.fim - Date.now()));
+    return () => clearTimeout(t);
+  }, [descanso]);
 
   // O estado vive no servidor: relê ao voltar para a aba e, com a aba aberta, a cada poucos segundos,
   // para refletir o que foi feito em outro aparelho.
@@ -133,6 +175,7 @@ export function ProvedorDoCronometro({ ativo, materias, materiasArquivadas, mate
   useEffect(() => {
     if (restante === null || restante <= 0) return;
     const t = setTimeout(() => {
+      tocarSinal();
       setAviso(`${nomeDoModo(metaMinutos)} concluído. O cronômetro continua contando.`);
       void notificar(`${nomeDoModo(metaMinutos)} concluído`, `${quem}. O cronômetro continua contando: pare e registre quando quiser.`);
     }, restante * 1000);
@@ -159,6 +202,8 @@ export function ProvedorDoCronometro({ ativo, materias, materiasArquivadas, mate
     abrirRegistro: (materiaId, topicoId) => abrir(materiaId ?? materiaPadrao, undefined, topicoId),
     iniciar: (materia, escolhida) => {
       const meta = escolhida === undefined ? metaPadrao : escolhida;
+      liberarSom();
+      guardarDescanso(null);
       // Ainda no clique: o navegador só pede a permissão em resposta a um gesto do Usuário.
       if (meta && "Notification" in window && Notification.permission === "default") void Notification.requestPermission();
       executar(async () => {
@@ -174,6 +219,21 @@ export function ProvedorDoCronometro({ ativo, materias, materiasArquivadas, mate
         abrir(resultado.parado.materiaId, resultado.parado, resultado.parado.topicoId);
       }),
     descartar: () => fazer(descartar),
+    descanso,
+    descansoPadrao,
+    descansar: (minutos) => {
+      liberarSom();
+      executar(async () => {
+        const resultado = await parar();
+        if (!resultado.parado) return setAviso(resultado.erro ?? null);
+        guardarDescanso({ fim: Date.now() + minutos * 60_000, minutos });
+        abrir(resultado.parado.materiaId, resultado.parado, resultado.parado.topicoId);
+      });
+    },
+    pularDescanso: () => {
+      guardarDescanso(null);
+      setAviso("Descanso encerrado.");
+    },
   };
 
   return (
@@ -228,13 +288,19 @@ function MetaDoPomodoro({ total, metaMinutos }: { total: number; metaMinutos: nu
 
 /**
  * O card do Cronômetro: `cartao` na Sidebar, `grande` no topo da Hoje no celular e `faixa` compacta
- * acima da barra de abas nas outras rotas. Sem Cronômetro, não desenha nada.
+ * acima da barra de abas nas outras rotas. Mostra também o Descanso; sem os dois, não desenha nada.
  */
 export function CartaoDoCronometro({ variante }: { variante: "cartao" | "grande" | "faixa" | "mini" }) {
-  const { ativo } = useCronometro();
-  if (!ativo) return null;
-  // A chave remonta o relógio local a cada leitura do servidor.
-  return <ConteudoDoCartao key={`${ativo.segundos}-${ativo.rodando}`} ativo={ativo} variante={variante} />;
+  const { ativo, descanso } = useCronometro();
+  if (!ativo && !descanso) return null;
+  // Registro cancelado: o Cronômetro parado continua e o Descanso aparece acima dele.
+  return (
+    <div className="grid gap-2">
+      {descanso && <CartaoDoDescanso descanso={descanso} variante={variante} />}
+      {/* A chave remonta o relógio local a cada leitura do servidor. */}
+      {ativo && <ConteudoDoCartao key={`${ativo.segundos}-${ativo.rodando}`} ativo={ativo} variante={variante} />}
+    </div>
+  );
 }
 
 function ConteudoDoCartao({ ativo, variante }: { ativo: CronometroAtivo; variante: "cartao" | "grande" | "faixa" | "mini" }) {
@@ -305,13 +371,134 @@ function ConteudoDoCartao({ ativo, variante }: { ativo: CronometroAtivo; variant
       </div>
       {metaMinutos && <MetaDoPomodoro total={total} metaMinutos={metaMinutos} />}
       <div className="grid grid-cols-2 gap-2">
-        <Button variant="secondary" size={grande ? "medium" : "small"} leadingIcon={ativo.rodando ? RiPauseLine : RiPlayLine} disabled={pendente} onClick={pausarOuRetomar}>
-          {ativo.rodando ? "Pausar" : "Retomar"}
-        </Button>
+        {metaAtingida ? (
+          <BotaoDescansar tamanho={grande ? "medium" : "small"} />
+        ) : (
+          <Button variant="secondary" size={grande ? "medium" : "small"} leadingIcon={ativo.rodando ? RiPauseLine : RiPlayLine} disabled={pendente} onClick={pausarOuRetomar}>
+            {ativo.rodando ? "Pausar" : "Retomar"}
+          </Button>
+        )}
         <Button size={grande ? "medium" : "small"} leadingIcon={RiStopFill} disabled={pendente} onClick={pararERegistrar}>
           {grande ? "Parar e registrar" : "Parar"}
         </Button>
       </div>
+    </div>
+  );
+}
+
+/**
+ * "Descansar" com a seta ao lado, no fim do Pomodoro: o clique usa o Descanso das Configurações;
+ * a seta escolhe de 5 a 10 minutos só desta vez. Os dois param o Pomodoro e abrem o registro.
+ */
+function BotaoDescansar({ tamanho }: { tamanho: "medium" | "small" }) {
+  const { descansar, descansoPadrao, pendente } = useCronometro();
+  const [aberto, setAberto] = useState(false);
+  return (
+    <div className="flex min-w-0 gap-0.5">
+      <Button variant="secondary" size={tamanho} leadingIcon={RiCupLine} disabled={pendente} className="min-w-0 flex-1" aria-label={`Parar e descansar ${descansoPadrao} min`} onClick={() => descansar(descansoPadrao)}>
+        {tamanho === "medium" ? `Descansar ${descansoPadrao} min` : `${descansoPadrao} min`}
+      </Button>
+      <Dropdown isOpen={aberto} onOpenChange={setAberto}>
+        <DropdownTrigger
+          isDisabled={pendente}
+          aria-label="Escolher os minutos de descanso"
+          className={cx(buttonStyles.base, buttonStyles.size[tamanho], buttonStyles.variant.secondary, "w-7 shrink-0 px-0 disabled:opacity-50")}
+        >
+          <RiArrowDownSLine className={buttonStyles.icon[tamanho]} aria-hidden />
+        </DropdownTrigger>
+        <DropdownPopover aria-label="Minutos de descanso" placement="top end" className="w-[240px]">
+          <DropdownGroup label="Parar e descansar por">
+            {DESCANSOS.map((minutos) => (
+              <DropdownItem
+                key={minutos}
+                selected={minutos === descansoPadrao}
+                onSelect={() => {
+                  setAberto(false);
+                  descansar(minutos);
+                }}
+              >
+                <span className="flex-1 text-start text-body-medium text-text-primary">{minutos} min</span>
+                {minutos === descansoPadrao && (
+                  <Chip variant="caption" color="neutral">
+                    Padrão
+                  </Chip>
+                )}
+              </DropdownItem>
+            ))}
+          </DropdownGroup>
+        </DropdownPopover>
+      </Dropdown>
+    </div>
+  );
+}
+
+/** Conta o Descanso para trás pelo relógio do aparelho, onde ele vive. */
+function useRestante(fim: number) {
+  const [agora, setAgora] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setAgora(Date.now()), 250);
+    return () => clearInterval(t);
+  }, []);
+  return Math.max(0, Math.ceil((fim - agora) / 1000));
+}
+
+function CartaoDoDescanso({ descanso, variante }: { descanso: Descanso; variante: "cartao" | "grande" | "faixa" | "mini" }) {
+  const { pularDescanso } = useCronometro();
+  const restante = useRestante(descanso.fim);
+  const tempo = (
+    <span className="tabular-nums" role="timer" aria-live="off">
+      {relogioCurto(restante)}
+    </span>
+  );
+
+  // Na Sidebar recolhida: só o ícone e o tempo; Pular fica no cartão da Sidebar aberta.
+  if (variante === "mini")
+    return (
+      <div role="region" aria-label="Descanso" title="Descanso" className="grid justify-items-center gap-0.5 rounded-xl border border-separator-border bg-background-primary-default py-2 text-caption-2-medium text-text-secondary">
+        <RiCupLine className="size-4 text-accent-500" aria-hidden />
+        {tempo}
+      </div>
+    );
+
+  if (variante === "faixa")
+    return (
+      <div role="region" aria-label="Descanso" className="flex items-center gap-3 rounded-2xl border border-separator-border bg-background-primary-default px-4 py-2 shadow-xs">
+        <RiCupLine className="size-5 shrink-0 text-foreground-icon-secondary" aria-hidden />
+        <span className="text-headline-medium text-text-primary">{tempo}</span>
+        <span className="min-w-0 flex-1 truncate text-body-regular text-text-secondary">Descanso</span>
+        <Button variant="secondary" size="small" onClick={pularDescanso}>
+          Pular
+        </Button>
+      </div>
+    );
+
+  const grande = variante === "grande";
+  return (
+    <div
+      role="region"
+      aria-label="Descanso"
+      className={cx(
+        "grid gap-2 border border-separator-border bg-background-primary-default shadow-xs",
+        grande ? "gap-3 rounded-3xl bg-background-secondary-default p-5" : "rounded-2xl p-3",
+      )}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span className="inline-flex min-w-0 items-center gap-1.5 text-body-regular text-text-secondary">
+          <RiCupLine className="size-4 shrink-0" aria-hidden />
+          <span className="truncate">Descanso</span>
+        </span>
+        <Chip variant="caption" color="blue">
+          {descanso.minutos} min
+        </Chip>
+      </div>
+      <div className="grid gap-0.5">
+        <p className={cx("text-text-primary", grande ? "text-[40px] leading-[48px] font-medium" : "text-title-2-medium")}>{tempo}</p>
+        <p className="text-caption-1-medium text-text-tertiary">restantes de descanso</p>
+      </div>
+      <ProgressTrack percentage={100 - (restante / (descanso.minutos * 60)) * 100} size="sm" />
+      <Button variant="secondary" size={grande ? "medium" : "small"} leadingIcon={RiSkipForwardLine} onClick={pularDescanso}>
+        Pular descanso
+      </Button>
     </div>
   );
 }

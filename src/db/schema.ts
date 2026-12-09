@@ -171,4 +171,6 @@ export const configuracao = pgTable("configuracao", {
   usuarioId: text("usuario_id").primaryKey().references(() => user.id, { onDelete: "cascade" }),
   // O modo do botão Iniciar: 30 ou 50 (Pomodoro) ou nulo (Livre).
   metaPadraoMinutos: integer("meta_padrao_minutos"),
+  // O Descanso sugerido depois do Pomodoro: de 5 a 10 minutos.
+  descansoPadraoMinutos: integer("descanso_padrao_minutos").notNull().default(5),
 });

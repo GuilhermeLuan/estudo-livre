@@ -1,0 +1,1 @@
+ALTER TABLE "configuracao" ADD COLUMN "descanso_padrao_minutos" integer DEFAULT 5 NOT NULL;
