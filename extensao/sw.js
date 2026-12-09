@@ -1,5 +1,5 @@
 // Espelha o Cronômetro do Estudo Livre em regras de bloqueio do navegador.
-import { abasParaBloquear, interpretarLeitura, paginaDeBloqueioDa, regrasDeBloqueio, SITES_PADRAO } from "./regras.js";
+import { abasParaBloquear, interpretarLeitura, paginaDeBloqueioDa, regrasDeBloqueio, SITES_PADRAO, urlBloqueada } from "./regras.js";
 
 const PAGINA_DE_BLOQUEIO = chrome.runtime.getURL("bloqueio.html");
 
@@ -33,7 +33,9 @@ async function aplicar(leitura) {
   await chrome.storage.session.set({ estado: leitura.estado });
 }
 
-const atualizar = async () => aplicar(await lerEstado());
+// Em fila: duas leituras ao mesmo tempo (duas abas abrindo um Site bloqueado) criavam regras com o mesmo id, e a segunda falhava.
+let fila = Promise.resolve();
+const atualizar = () => (fila = fila.then(async () => aplicar(await lerEstado())).catch(console.error));
 
 chrome.runtime.onInstalled.addListener(async ({ reason }) => {
   if (reason === "install") {
@@ -43,8 +45,14 @@ chrome.runtime.onInstalled.addListener(async ({ reason }) => {
   await atualizar();
 });
 chrome.runtime.onStartup.addListener(atualizar);
-chrome.alarms.create("ler-estado", { periodInMinutes: 0.5 });
+// Só cria se faltar: recriar a cada despertar do service worker reinicia a contagem do alarme.
+chrome.alarms.get("ler-estado").then((alarme) => alarme ?? chrome.alarms.create("ler-estado", { periodInMinutes: 0.5 }));
 chrome.alarms.onAlarm.addListener((alarme) => alarme.name === "ler-estado" && atualizar());
+// Abriu um Site bloqueado: lê o Cronômetro na hora, sem esperar o alarme de 30 s.
+chrome.tabs.onUpdated.addListener(async (_id, { url }) => {
+  const { sites = [] } = await chrome.storage.local.get("sites");
+  if (url && urlBloqueada(url, sites)) await atualizar();
+});
 chrome.action.onClicked.addListener(() => chrome.runtime.openOptionsPage());
 chrome.storage.onChanged.addListener((mudancas, area) => {
   if (area === "local" && ("sites" in mudancas || "endereco" in mudancas)) atualizar();

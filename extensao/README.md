@@ -9,6 +9,6 @@ Bloqueia os Sites bloqueados enquanto o Cronômetro do Estudo Livre está rodand
 3. As opções abrem sozinhas: informe o endereço do Estudo Livre (por exemplo `http://100.87.56.61:3100`) e use **Salvar endereço**.
 4. Entre no Estudo Livre nesse mesmo navegador: a extensão usa a sua sessão.
 
-O estado é lido a cada 30 s, ao abrir o navegador e ao salvar o endereço. Clique no ícone da extensão para abrir as opções.
+O estado é lido a cada 30 s, ao abrir o navegador, ao salvar o endereço e sempre que uma aba abre um Site bloqueado. Clique no ícone da extensão para abrir as opções.
 
 Ao mudar o tema do app, rode `node scripts/tokens-da-extensao.mjs` na raiz do repositório.
