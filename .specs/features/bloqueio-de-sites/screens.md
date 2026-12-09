@@ -1,8 +1,12 @@
 # Bloqueio de sites screens
 
 **Verifier**: independent sub-agent (author != verifier)
-**Round**: 1
-**HEAD**: 08c500d
+**Round**: 2
+**HEAD**: f29b5e4
+
+Round 2: all four pictures re-saved at f29b5e4. No row differed in round 1; every `same` row was
+re-checked against the new pictures and none is broken (no `differs - regression`). The pictures
+are still 1440x960 and the text is the same size, so none was resized.
 
 | Screen | Compared with | Verdict | Finding |
 | --- | --- | --- | --- |
