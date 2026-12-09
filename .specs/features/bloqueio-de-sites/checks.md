@@ -36,6 +36,7 @@ Proof: run unit | ✓ tests/proxy.test.ts > proxy > deixa /api/cronometro passar
 **C8** - Bloqueio ativo gera uma regra de redirecionamento por Site bloqueado, para a página de bloqueio com o domínio, cobrindo subdomínios e só esse domínio (AC 7)
 Proof: run unit | ✓ tests/extensao.test.ts > regras de bloqueio > bloqueando, uma regra por site leva à página de bloqueio com o domínio
 Proof: run unit | ✓ tests/extensao.test.ts > regras de bloqueio > casa o domínio e seus subdomínios, nunca outro domínio nem o caminho
+Proof: run unit | ✓ tests/extensao.test.ts > regras de bloqueio > a página de bloqueio recebe o host tentado, não o Site bloqueado da lista
 
 **C9** - Bloqueio inativo gera zero regras (AC 12)
 Proof: run unit | ✓ tests/extensao.test.ts > regras de bloqueio > liberado, nenhuma regra
@@ -119,7 +120,7 @@ Proof: run unit | ✓ tests/extensao.test.ts > distratores comuns > são os 17 d
 Proof: run unit | ✓ tests/extensao.test.ts > tokens > tokens.css da extensão está em dia com o tema do app
 
 **C33** - A imagem Docker não leva a extensão (Landing door 4)
-Proof: `! grep -n "extensao" Dockerfile`
+Proof: `grep -qx "extensao" .dockerignore && ! grep -n "extensao" Dockerfile`
 
 ## Coverage
 
@@ -154,7 +155,7 @@ Proof: `! grep -n "extensao" Dockerfile`
 ## Handoff
 
 - **Settled mid-build:** none
-- **Dispatched:** none
+- **Dispatched:** Verifier round 1 at `08c500d`; screens round 1 at `08c500d` (returned: 4 matches)
 - **Boundary:** C1-C7 closed at `50abe8d`; C8-C33 closed at the extension commit
 - **Abandoned:** none
 - **Walked:** app buildado em `next start -H 0.0.0.0 -p 3110` (a 3100 estava ocupada por outra worktree) contra Postgres 17 descartável, `BETTER_AUTH_URL=http://100.87.56.61:3110`; Chromium do Playwright, 1440x960, com a pasta `extensao/` carregada num perfil novo, dirigido por um script. Instalada, a extensão abriu as opções com instagram.com, reddit.com, x.com e twitter.com, endereço vazio, Chip "Configure o endereço do Estudo Livre" e o ícone com `!` e esse título (C18, C17). "100.87.56.61:3110" mostrou "Informe o endereço completo, como http://100.87.56.61:3100." (C23); `http://100.87.56.61:3110/hoje` foi salvo como a origem e o status virou "Liberado" na hora, sem aviso no ícone (C22, C15). Cadastrei Marina Costa, criei o Ciclo "TRT 2ª Região" com Direito do Trabalho, abri instagram.com numa aba e usei "Iniciar cronômetro" na Hoje: 26 s depois a extensão estava bloqueando e a aba do Instagram foi para `bloqueio.html?site=instagram.com` (C15, C11). www.instagram.com/reels foi para a página de bloqueio com "instagram.com volta a abrir quando você pausar, parar ou descartar o Cronômetro." (C12, C13 claro e escuro, `.running.png` salvos); example.com/instagram.com abriu normal (C8). "Abrir o Estudo Livre" levou a mesma aba ao Estudo Livre (C14). Opções com "Bloqueando" (C19, `.running.png`); "Importar distratores comuns" mostrou "13 sites adicionados." com 17 na lista e, de novo, "Todos os distratores comuns já estão na lista." (C29, C30); `https://www.YouTube.com/watch?v=1` entrou como youtube.com, repetido mostrou "Esse site já está na lista.", e youtube.com foi bloqueado na hora (C25, C26); "Remover reddit.com" e reddit.com abriu normal (C27); removendo todos apareceu "Nenhum site bloqueado." (C28). Fechei e reabri o navegador com o Cronômetro rodando: bloqueando em 0,5 s (C15). "Pausar" na Hoje: liberado em 30 s e zero regras (C15, C9). Sem cookies: 30 s depois o ícone mostrou `!` com "Entre no Estudo Livre" e as opções o Chip rosa e "Sem sessão no Estudo Livre: os sites ficam liberados até você entrar." (C17, C20, `.running.png`). C16 (clicar no ícone) não dá para clicar pelo Playwright, que não alcança a barra do navegador: fica para o Usuário no Helium; o código só chama `openOptionsPage` no clique.

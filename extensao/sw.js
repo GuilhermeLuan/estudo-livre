@@ -1,7 +1,7 @@
 // Espelha o Cronômetro do Estudo Livre em regras de bloqueio do navegador.
-import { abasParaBloquear, interpretarLeitura, regrasDeBloqueio, siteDaUrl, SITES_PADRAO } from "./regras.js";
+import { abasParaBloquear, interpretarLeitura, paginaDeBloqueioDa, regrasDeBloqueio, SITES_PADRAO } from "./regras.js";
 
-const PAGINA_DE_BLOQUEIO = "bloqueio.html";
+const PAGINA_DE_BLOQUEIO = chrome.runtime.getURL("bloqueio.html");
 
 async function lerEstado() {
   const { endereco } = await chrome.storage.local.get("endereco");
@@ -20,13 +20,12 @@ async function aplicar(leitura) {
   const atuais = await chrome.declarativeNetRequest.getDynamicRules();
   await chrome.declarativeNetRequest.updateDynamicRules({
     removeRuleIds: atuais.map((r) => r.id),
-    addRules: regrasDeBloqueio(sites, leitura.bloquear),
+    addRules: regrasDeBloqueio(sites, leitura.bloquear, PAGINA_DE_BLOQUEIO),
   });
   if (leitura.bloquear) {
     const abas = await chrome.tabs.query({});
     for (const id of abasParaBloquear(abas, sites)) {
-      const site = siteDaUrl(abas.find((a) => a.id === id).url, sites);
-      await chrome.tabs.update(id, { url: chrome.runtime.getURL(`${PAGINA_DE_BLOQUEIO}?site=${site}`) });
+      await chrome.tabs.update(id, { url: paginaDeBloqueioDa(abas.find((a) => a.id === id).url, PAGINA_DE_BLOQUEIO) });
     }
   }
   await chrome.action.setBadgeText({ text: leitura.aviso ? "!" : "" });

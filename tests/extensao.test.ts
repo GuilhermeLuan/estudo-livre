@@ -1,17 +1,30 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import {
-  abasParaBloquear, adicionarSite, DISTRATORES_COMUNS, importarDistratores, interpretarLeitura, regrasDeBloqueio,
+  abasParaBloquear, adicionarSite, DISTRATORES_COMUNS, importarDistratores, interpretarLeitura, paginaDeBloqueioDa, regrasDeBloqueio,
   removerSite, salvarEndereco, SITES_PADRAO, statusDasOpcoes, urlBloqueada,
 } from "../extensao/regras.js";
 import { gerarTokens } from "../scripts/tokens-da-extensao.mjs";
 
 describe("regras de bloqueio", () => {
   it("bloqueando, uma regra por site leva à página de bloqueio com o domínio", () => {
-    expect(regrasDeBloqueio(["instagram.com", "reddit.com"], true)).toEqual([
-      { id: 1, priority: 1, action: { type: "redirect", redirect: { extensionPath: "/bloqueio.html?site=instagram.com" } }, condition: { requestDomains: ["instagram.com"], resourceTypes: ["main_frame"] } },
-      { id: 2, priority: 1, action: { type: "redirect", redirect: { extensionPath: "/bloqueio.html?site=reddit.com" } }, condition: { requestDomains: ["reddit.com"], resourceTypes: ["main_frame"] } },
-    ]);
+    const pagina = "chrome-extension://abc/bloqueio.html";
+    const regra = (id: number, dominio: string) => ({
+      id, priority: 1,
+      action: { type: "redirect", redirect: { regexSubstitution: `${pagina}?site=\\1` } },
+      condition: { regexFilter: "^https?://([^/:?#]+)", requestDomains: [dominio], resourceTypes: ["main_frame"] },
+    });
+    expect(regrasDeBloqueio(["instagram.com", "reddit.com"], true, pagina)).toEqual([regra(1, "instagram.com"), regra(2, "reddit.com")]);
+  });
+
+  it("a página de bloqueio recebe o host tentado, não o Site bloqueado da lista", () => {
+    const pagina = "chrome-extension://abc/bloqueio.html";
+    // O mesmo que o navegador faz com regexFilter + regexSubstitution: \1 é o host da URL tentada.
+    const [regra] = regrasDeBloqueio(["reddit.com"], true, pagina);
+    const redirecionar = (url: string) => url.replace(new RegExp(`${regra.condition.regexFilter}.*$`), regra.action.redirect.regexSubstitution.replace("\\1", "$1"));
+    expect(redirecionar("https://old.reddit.com/r/brasil?x=1")).toBe(`${pagina}?site=old.reddit.com`);
+    expect(redirecionar("http://reddit.com:8080/")).toBe(`${pagina}?site=reddit.com`);
+    expect(paginaDeBloqueioDa("https://www.instagram.com/p/1", pagina)).toBe(`${pagina}?site=www.instagram.com`);
   });
 
   it("casa o domínio e seus subdomínios, nunca outro domínio nem o caminho", () => {
@@ -24,7 +37,7 @@ describe("regras de bloqueio", () => {
   });
 
   it("liberado, nenhuma regra", () => {
-    expect(regrasDeBloqueio(["instagram.com", "reddit.com"], false)).toEqual([]);
+    expect(regrasDeBloqueio(["instagram.com", "reddit.com"], false, "chrome-extension://abc/bloqueio.html")).toEqual([]);
   });
 
   it("escolhe só as abas abertas em Sites bloqueados", () => {

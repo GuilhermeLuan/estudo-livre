@@ -48,16 +48,22 @@ export function interpretarLeitura(leitura) {
 /** @param {string} estado */
 export const statusDasOpcoes = (estado) => STATUS[estado] ?? STATUS["fora-do-ar"];
 
-/** Uma regra por site; `requestDomains` já casa os subdomínios. */
-export function regrasDeBloqueio(lista, bloquear) {
+/**
+ * Uma regra por site; `requestDomains` já casa os subdomínios. O redirecionamento leva o host tentado
+ * (`\\1`, ex. old.reddit.com) para a página de bloqueio, que fica em `pagina` (a URL da extensão).
+ */
+export function regrasDeBloqueio(lista, bloquear, pagina) {
   if (!bloquear) return [];
   return lista.map((dominio, i) => ({
     id: i + 1,
     priority: 1,
-    action: { type: "redirect", redirect: { extensionPath: `/bloqueio.html?site=${dominio}` } },
-    condition: { requestDomains: [dominio], resourceTypes: ["main_frame"] },
+    action: { type: "redirect", redirect: { regexSubstitution: `${pagina}?site=\\1` } },
+    condition: { regexFilter: "^https?://([^/:?#]+)", requestDomains: [dominio], resourceTypes: ["main_frame"] },
   }));
 }
+
+/** A página de bloqueio para uma aba já aberta: leva o host dela, como o redirecionamento. */
+export const paginaDeBloqueioDa = (url, pagina) => `${pagina}?site=${new URL(url).hostname}`;
 
 /** O Site bloqueado que casa com a URL (o próprio domínio ou um subdomínio), ou null. */
 export function siteDaUrl(url, lista) {
