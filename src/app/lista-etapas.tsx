@@ -15,7 +15,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { RiDraggable, RiMore2Fill } from "@remixicon/react";
 import { useEffect, useState, useTransition } from "react";
 import { Chip, type ChipColor } from "@/components/base/badges/chip";
-import { Dropdown, DropdownItem, DropdownPopover, DropdownTrigger } from "@/components/base/dropdown/dropdown";
+import { Dropdown, DropdownDivider, DropdownItem, DropdownPopover, DropdownTrigger } from "@/components/base/dropdown/dropdown";
 import { AlertDialog, Modal, ModalHeader } from "@/components/base/modal/modal";
 import type { MateriaCopiavel } from "@/casos-de-uso";
 import { ProgressTrack } from "@/components/base/progress/progress";
@@ -25,8 +25,9 @@ import { Aviso } from "./aviso";
 import { FormularioNome } from "./formulario-ciclo";
 import { situacaoDaEtapa, tempoHM } from "./formato";
 import { AdicionarEtapa } from "./dialogos-do-ciclo";
+import { useCronometro } from "./cronometro";
 
-export type EtapaItem = { id: string; nome: string; cargaMinutos: number; feitoMinutos: number; extraMinutos: number };
+export type EtapaItem = { id: string; materiaId: string; nome: string; cargaMinutos: number; feitoMinutos: number; extraMinutos: number };
 
 const COR_DA_SITUACAO: Record<string, ChipColor> = {
   "Concluída": "lime",
@@ -40,6 +41,12 @@ function Linha({ etapa, posicao, proxima, somenteLeitura, aoEditar, aoRemover }:
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: etapa.id });
   const percentual = Math.min(100, Math.round((etapa.feitoMinutos / etapa.cargaMinutos) * 100));
   const situacao = situacaoDaEtapa(etapa, { proxima, extraMinutos: etapa.extraMinutos });
+  const { iniciar, abrirRegistro } = useCronometro();
+  const [menuAberto, setMenuAberto] = useState(false);
+  const fechandoMenu = (acao: () => void) => () => {
+    setMenuAberto(false);
+    acao();
+  };
   return (
     <li
       ref={setNodeRef}
@@ -68,13 +75,17 @@ function Linha({ etapa, posicao, proxima, somenteLeitura, aoEditar, aoRemover }:
       <Chip variant="caption" color={corDaSituacao(situacao)} className="justify-self-start @max-4xl:hidden">
         {situacao}
       </Chip>
-      {somenteLeitura ? <span className="size-8" /> : <Dropdown>
+      {somenteLeitura ? <span className="size-8" /> : <Dropdown isOpen={menuAberto} onOpenChange={setMenuAberto}>
         <DropdownTrigger className="grid size-8 place-items-center rounded-lg text-foreground-icon-secondary hover:bg-background-secondary-hover" aria-label={`Ações de ${etapa.nome}`}>
           <RiMore2Fill className="size-5" aria-hidden />
         </DropdownTrigger>
         <DropdownPopover aria-label={`Ações de ${etapa.nome}`} placement="bottom end">
-          <DropdownItem onSelect={aoEditar}>Editar</DropdownItem>
-          <DropdownItem onSelect={aoRemover}>Remover etapa</DropdownItem>
+          {/* Qualquer etapa pode ser estudada fora da ordem: a Próxima etapa é só uma sugestão. */}
+          <DropdownItem onSelect={fechandoMenu(() => iniciar(etapa))}>Iniciar</DropdownItem>
+          <DropdownItem onSelect={fechandoMenu(() => abrirRegistro(etapa.materiaId))}>Registrar</DropdownItem>
+          <DropdownDivider />
+          <DropdownItem onSelect={fechandoMenu(aoEditar)}>Editar</DropdownItem>
+          <DropdownItem onSelect={fechandoMenu(aoRemover)}>Remover etapa</DropdownItem>
         </DropdownPopover>
       </Dropdown>}
     </li>

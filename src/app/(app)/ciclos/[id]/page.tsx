@@ -30,7 +30,7 @@ export default async function PaginaCiclo({ params, searchParams }: { params: Pr
   const { etapas, materias, volta } = ciclo;
   const { percentual } = ciclo;
   const extraDaMateria = new Map(materias.map((m) => [m.id, m.extraMinutos]));
-  const itens = etapas.map((e) => ({ id: e.id, nome: e.nome, cargaMinutos: e.cargaMinutos, feitoMinutos: e.feitoMinutos, extraMinutos: extraDaMateria.get(e.materiaId) ?? 0 }));
+  const itens = etapas.map((e) => ({ id: e.id, materiaId: e.materiaId, nome: e.nome, cargaMinutos: e.cargaMinutos, feitoMinutos: e.feitoMinutos, extraMinutos: extraDaMateria.get(e.materiaId) ?? 0 }));
 
   return (
     <section aria-labelledby="h-ciclo" className="grid gap-5">
