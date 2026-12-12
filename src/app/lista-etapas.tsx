@@ -26,6 +26,7 @@ import { FormularioNome } from "./formulario-ciclo";
 import { situacaoDaEtapa, tempoHM } from "./formato";
 import { AdicionarEtapa } from "./dialogos-do-ciclo";
 import { useCronometro } from "./cronometro";
+import { type Fase, useListaAnimada } from "./lista-animada";
 
 export type EtapaItem = { id: string; materiaId: string; nome: string; cargaMinutos: number; feitoMinutos: number; extraMinutos: number };
 
@@ -37,9 +38,19 @@ const COR_DA_SITUACAO: Record<string, ChipColor> = {
 };
 const corDaSituacao = (situacao: string): ChipColor => COR_DA_SITUACAO[situacao] ?? "purple";
 
-function Linha({ etapa, posicao, proxima, somenteLeitura, aoEditar, aoRemover }: { etapa: EtapaItem; posicao: number; proxima: boolean; somenteLeitura: boolean; aoEditar: () => void; aoRemover: () => void }) {
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: etapa.id });
+// Ao soltar, a etapa assenta no lugar com ease-out forte em vez do padrão do dnd-kit.
+const ASSENTAR = { duration: 200, easing: "cubic-bezier(0.23, 1, 0.32, 1)" };
+
+function Linha({ etapa, posicao, proxima, somenteLeitura, fase, aoEditar, aoRemover }: { etapa: EtapaItem; posicao: number; proxima: boolean; somenteLeitura: boolean; fase: Fase; aoEditar: () => void; aoRemover: () => void }) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: etapa.id, transition: ASSENTAR });
   const percentual = Math.min(100, Math.round((etapa.feitoMinutos / etapa.cargaMinutos) * 100));
+  // Só comemora quando a etapa chega a 100% com a página aberta, não ao carregar uma já concluída.
+  const [percentualAnterior, setPercentualAnterior] = useState(percentual);
+  const [acabouDeConcluir, setAcabouDeConcluir] = useState(false);
+  if (percentual !== percentualAnterior) {
+    setPercentualAnterior(percentual);
+    setAcabouDeConcluir(percentual === 100);
+  }
   const situacao = situacaoDaEtapa(etapa, { proxima, extraMinutos: etapa.extraMinutos });
   const { iniciar, abrirRegistro } = useCronometro();
   const [menuAberto, setMenuAberto] = useState(false);
@@ -50,13 +61,17 @@ function Linha({ etapa, posicao, proxima, somenteLeitura, aoEditar, aoRemover }:
   return (
     <li
       ref={setNodeRef}
-      style={{ transform: CSS.Transform.toString(transform), transition }}
+      // Erguida no arrasto: um leve aumento junto da sombra mostra que a etapa saiu da lista.
+      style={{ transform: CSS.Transform.toString(transform && isDragging ? { ...transform, scaleX: 1.02, scaleY: 1.02 } : transform), transition }}
+      inert={fase === "saindo"}
       className={cx(
-        "grid grid-cols-[auto_28px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-3 py-3 @max-4xl:grid-rows-[auto_auto] @4xl:grid-cols-[auto_28px_minmax(0,1fr)_64px_minmax(120px,200px)_44px_112px_auto]",
         proxima && "bg-pill-tab-blue-selected-background",
         isDragging && "relative z-10 rounded-xl bg-background-primary-default shadow-md",
+        fase === "entrando" && "animate-item-entrando",
+        fase === "saindo" && "animate-item-saindo",
       )}
     >
+      <div className="grid grid-cols-[auto_28px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-3 py-3 @max-4xl:grid-rows-[auto_auto] @4xl:grid-cols-[auto_28px_minmax(0,1fr)_64px_minmax(120px,200px)_44px_112px_auto]">
       {somenteLeitura ? <span className="size-7" /> : <button
         ref={setActivatorNodeRef}
         type="button"
@@ -72,7 +87,7 @@ function Linha({ etapa, posicao, proxima, somenteLeitura, aoEditar, aoRemover }:
       <span className="text-body-regular text-text-secondary tabular-nums @max-4xl:hidden">{tempoHM(etapa.cargaMinutos)}</span>
       <ProgressTrack percentage={percentual} size="sm" className={cx(percentual === 100 ? "text-chart-2" : "text-accent-500", "@max-4xl:col-start-3 @max-4xl:row-start-2")} />
       <span className="text-body-regular text-text-secondary tabular-nums @max-4xl:hidden">{percentual}%</span>
-      <Chip variant="caption" color={corDaSituacao(situacao)} className="justify-self-start @max-4xl:hidden">
+      <Chip variant="caption" color={corDaSituacao(situacao)} className={cx("justify-self-start @max-4xl:hidden", acabouDeConcluir && "animate-concluir")}>
         {situacao}
       </Chip>
       {somenteLeitura ? <span className="size-8" /> : <Dropdown isOpen={menuAberto} onOpenChange={setMenuAberto}>
@@ -88,6 +103,7 @@ function Linha({ etapa, posicao, proxima, somenteLeitura, aoEditar, aoRemover }:
           <DropdownItem onSelect={fechandoMenu(aoRemover)}>Remover etapa</DropdownItem>
         </DropdownPopover>
       </Dropdown>}
+      </div>
     </li>
   );
 }
@@ -101,6 +117,7 @@ export function ListaEtapas({ cicloId, etapas, proximaId, somenteLeitura = false
   const [removendo, setRemovendo] = useState<EtapaItem | null>(null);
   const [, iniciar] = useTransition();
   useEffect(() => setItens(etapas), [etapas]);
+  const linhas = useListaAnimada(itens);
 
   const sensores = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -145,8 +162,8 @@ export function ListaEtapas({ cicloId, etapas, proximaId, somenteLeitura = false
       <DndContext sensors={sensores} collisionDetection={closestCenter} modifiers={[restrictToVerticalAxis, restrictToParentElement]} onDragEnd={aoSoltar}>
         <SortableContext items={itens.map((e) => e.id)} strategy={verticalListSortingStrategy}>
           <ol className="divide-y divide-border-table">
-            {itens.map((e, i) => (
-              <Linha key={e.id} etapa={e} posicao={i + 1} proxima={e.id === proximaId} somenteLeitura={somenteLeitura} aoEditar={() => setEditando(e)} aoRemover={() => setRemovendo(e)} />
+            {linhas.map(({ item: e, fase }, i) => (
+              <Linha key={e.id} etapa={e} posicao={fase === "saindo" ? i + 1 : itens.indexOf(e) + 1} proxima={e.id === proximaId} somenteLeitura={somenteLeitura} fase={fase} aoEditar={() => setEditando(e)} aoRemover={() => setRemovendo(e)} />
             ))}
           </ol>
         </SortableContext>

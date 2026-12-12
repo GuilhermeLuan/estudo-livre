@@ -863,16 +863,16 @@
   --input-transition-ms:  150ms;
 }
 
-/* Keep color feedback quick while the physical press motion remains soft.
- * The transform uses a shorter duration on press and the slower duration only
- * when returning to rest, so hover styles never inherit the 700ms timing. */
+/* Keep color feedback quick. The press lands in 150ms and the return to rest
+ * takes 240ms on a strong ease-out, short enough that a second quick press
+ * never finds the button still on its way back. */
 @utility button-press-motion {
   transition:
     background-color var(--button-transition-ms) ease,
     border-color var(--button-transition-ms) ease,
     box-shadow var(--button-transition-ms) ease,
     color var(--button-transition-ms) ease,
-    transform 420ms cubic-bezier(0.4, 0, 0.2, 1);
+    transform 240ms cubic-bezier(0.23, 1, 0.32, 1);
 
   &:active:not(:disabled):not([aria-disabled="true"]) {
     transform: scale(0.98);

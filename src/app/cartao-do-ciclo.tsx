@@ -37,7 +37,7 @@ export function CartaoDoCiclo({ ciclo }: { ciclo: CicloDaHome }) {
         <div className="flex items-baseline justify-between text-body-regular text-text-secondary max-lg:hidden">
           <span>Progresso da volta</span>
           <span>
-            <b className="text-body-medium text-text-primary">{ciclo.percentual}%</b> · {tempoHM(feito)} de {tempoHM(carga)}
+            <b key={ciclo.percentual} className="animate-number-fade text-body-medium text-text-primary">{ciclo.percentual}%</b> · {tempoHM(feito)} de {tempoHM(carga)}
           </span>
         </div>
         <ProgressTrack percentage={ciclo.percentual} size="md" />

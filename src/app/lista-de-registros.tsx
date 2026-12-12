@@ -10,11 +10,13 @@ import { Chip } from "@/components/base/badges/chip";
 import { AlertDialog } from "@/components/base/modal/modal";
 import { Table, TableBody, TableCell, TableColumn, TableHeader, TableRow } from "@/components/base/table/table";
 import { percentualDeAcerto } from "@/dominio";
+import { cx } from "@/utils/cx";
 import { excluir } from "./acoes-registros";
 import { Aviso } from "./aviso";
 import { useCronometro } from "./cronometro";
 import { enderecoDosRegistros } from "./filtros-de-registros";
 import { RegistroDeEstudo } from "./formulario-de-registro";
+import { useListaAnimada } from "./lista-animada";
 import { quantidade, tempo } from "./formato";
 
 const dataBR = (dia: string) => dia.split("-").reverse().join("/");
@@ -35,6 +37,7 @@ export function ListaDeRegistros({ registros, total, temMais, limite, ciclo, mat
   const [aberto, setAberto] = useState(false);
   const [excluindo, setExcluindo] = useState<RegistroDoHistorico | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
+  const linhas = useListaAnimada(registros);
 
   const acoes = (r: RegistroDoHistorico) => (
     <div className="flex items-center gap-1">
@@ -66,8 +69,8 @@ export function ListaDeRegistros({ registros, total, temMais, limite, ciclo, mat
             <TableColumn>Ações</TableColumn>
           </TableHeader>
           <TableBody>
-            {registros.map((r) => (
-              <TableRow key={r.id}>
+            {linhas.map(({ item: r, fase }) => (
+              <TableRow key={r.id} className={cx(fase === "entrando" && "animate-linha-entrando", fase === "saindo" && "animate-linha-saindo")}>
                 <TableCell>{dataBR(r.dia)}</TableCell>
                 <TableCell>
                   <span className="grid">
@@ -92,8 +95,9 @@ export function ListaDeRegistros({ registros, total, temMais, limite, ciclo, mat
       </div>
 
       <ul className="grid gap-3 xl:hidden" aria-label="Registros de estudo">
-        {registros.map((r) => (
-          <li key={r.id} className="grid gap-2 rounded-3xl border border-border-button-default bg-background-primary-default p-4">
+        {linhas.map(({ item: r, fase }) => (
+          <li key={r.id} inert={fase === "saindo"} className={cx(fase === "entrando" && "animate-item-entrando", fase === "saindo" && "animate-item-saindo")}>
+          <div className="grid gap-2 rounded-3xl border border-border-button-default bg-background-primary-default p-4">
             <div className="flex items-start justify-between gap-2">
               <span className="grid">
                 <span className="text-body-medium text-text-primary">{r.materia}</span>
@@ -108,6 +112,7 @@ export function ListaDeRegistros({ registros, total, temMais, limite, ciclo, mat
             </p>
             {conteudoDe(r) !== "—" && <p className="truncate text-body-regular text-text-secondary">{conteudoDe(r)}</p>}
             {acoes(r)}
+          </div>
           </li>
         ))}
       </ul>

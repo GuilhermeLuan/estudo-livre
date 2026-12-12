@@ -81,3 +81,5 @@ A extensão (`extensao/`) não tem Tailwind nem build, então a página de bloqu
 ## Acessibilidade e movimento
 
 Foco visível em tudo que se opera (`focus-visible:ring-2 ring-border-focus-ring`), alvos de toque de pelo menos 36px, `aria-current="page"` na navegação, rótulos acessíveis nos botões só com ícone. As animações do BoardUI respeitam `prefers-reduced-motion`.
+
+Movimento no app: cada animação responde a uma ação do Usuário, e a saída é mais rápida que a entrada. O Aviso entra e sai pelo topo (400ms na entrada, 200ms na saída). Itens que entram ou saem de uma lista (Registros, Etapas) usam `useListaAnimada` com as classes `animate-item-*` (`animate-linha-*` em tabelas, só com fade); acima de 3 itens trocados de uma vez, a lista troca sem animação. Itens clicáveis da navegação usam `button-press-motion`. Raros, com um pouco de festa: o Chip "Concluída" quando uma Etapa chega a 100% (`animate-concluir`) e o anel no cartão quando o pomodoro chega à Meta (`animate-meta-atingida`). Atalhos de teclado e a troca de página não animam.

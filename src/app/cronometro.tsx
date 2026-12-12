@@ -295,7 +295,13 @@ export function CartaoDoCronometro({ variante }: { variante: "cartao" | "grande"
   if (!ativo && !descanso) return null;
   // Registro cancelado: o Cronômetro parado continua e o Descanso aparece acima dele.
   return (
-    <div className="grid gap-2">
+    <div
+      className={cx(
+        "grid gap-2",
+        // A faixa do celular sobe de baixo, de onde fica a barra de abas, quando o Cronômetro começa.
+        variante === "faixa" && "transition-[translate,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] starting:opacity-0 motion-safe:starting:translate-y-[calc(100%+88px)]",
+      )}
+    >
       {descanso && <CartaoDoDescanso descanso={descanso} variante={variante} />}
       {/* A chave remonta o relógio local a cada leitura do servidor. */}
       {ativo && <ConteudoDoCartao key={`${ativo.segundos}-${ativo.rodando}`} ativo={ativo} variante={variante} />}
@@ -308,6 +314,14 @@ function ConteudoDoCartao({ ativo, variante }: { ativo: CronometroAtivo; variant
   const total = useSegundos(ativo.segundos, ativo.rodando);
   const { metaMinutos } = ativo;
   const metaAtingida = !!metaMinutos && total >= metaMinutos * 60;
+  // O anel só acende quando a Meta é alcançada com o cartão na tela, não ao reabrir o app depois dela.
+  const [metaAntes, setMetaAntes] = useState(metaAtingida);
+  const [acabouAMeta, setAcabouAMeta] = useState(false);
+  if (metaAtingida !== metaAntes) {
+    setMetaAntes(metaAtingida);
+    setAcabouAMeta(metaAtingida);
+  }
+  const anel = acabouAMeta && "animate-meta-atingida";
   const tempo = <Tempo total={total} metaMinutos={metaMinutos} />;
   const quem = `${ativo.materia} · ${ativo.ciclo}`;
 
@@ -332,7 +346,7 @@ function ConteudoDoCartao({ ativo, variante }: { ativo: CronometroAtivo; variant
 
   if (variante === "faixa")
     return (
-      <div role="region" aria-label="Cronômetro" className="flex items-center gap-3 rounded-2xl border border-separator-border bg-background-primary-default px-4 py-2 shadow-xs">
+      <div role="region" aria-label="Cronômetro" className={cx(anel, "flex items-center gap-3 rounded-2xl border border-separator-border bg-background-primary-default px-4 py-2 shadow-xs")}>
         <RiTimerLine className="size-5 shrink-0 text-foreground-icon-secondary" aria-hidden />
         <span className="text-headline-medium text-text-primary">{tempo}</span>
         <span className="min-w-0 flex-1 truncate text-body-regular text-text-secondary">{ativo.materia}</span>
@@ -349,6 +363,7 @@ function ConteudoDoCartao({ ativo, variante }: { ativo: CronometroAtivo; variant
       aria-label="Cronômetro"
       className={cx(
         "grid gap-2 border border-separator-border bg-background-primary-default shadow-xs",
+        anel,
         grande ? "gap-3 rounded-3xl bg-background-secondary-default p-5" : "rounded-2xl p-3",
       )}
     >
