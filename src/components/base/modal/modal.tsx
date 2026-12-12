@@ -55,9 +55,9 @@ import { cx, sortCx } from "@/utils/cx";
  * backdrop dismissal, focus starts on Cancel.
  *
  * Surface and motion follow Settings Modal: black/70 backdrop fading over
- * 300ms; the panel fades and sharpens from scale 0.85 and a 4px blur over
- * 300ms on the iOS sheet curve, and plays the same transition in reverse
- * before it unmounts. Reduced motion keeps the fade and drops the scale and
+ * 300ms; the panel fades and sharpens from scale 0.95 and a 4px blur over
+ * 300ms on the iOS sheet curve, and leaves the same way in 200ms, faster
+ * than it came, before it unmounts. Reduced motion keeps the fade and drops the scale and
  * blur.
  */
 
@@ -70,14 +70,14 @@ const styles = sortCx({
   backdrop: [
     "absolute inset-0 bg-black/70",
     "transition-opacity duration-300 ease-out",
-    "group-data-[entering]/modal:opacity-0 group-data-[exiting]/modal:opacity-0",
+    "group-data-[entering]/modal:opacity-0 group-data-[exiting]/modal:opacity-0 group-data-[exiting]/modal:duration-200",
   ].join(" "),
   modal: [
     "relative flex max-h-full w-full flex-col outline-none",
     "transform-gpu transition-[opacity,scale,filter] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]",
-    "data-[entering]:opacity-0 data-[exiting]:opacity-0",
-    "motion-safe:data-[entering]:scale-[0.85] motion-safe:data-[entering]:blur-[4px]",
-    "motion-safe:data-[exiting]:scale-[0.85] motion-safe:data-[exiting]:blur-[4px]",
+    "data-[entering]:opacity-0 data-[exiting]:opacity-0 data-[exiting]:duration-200",
+    "motion-safe:data-[entering]:scale-[0.95] motion-safe:data-[entering]:blur-[4px]",
+    "motion-safe:data-[exiting]:scale-[0.95] motion-safe:data-[exiting]:blur-[4px]",
   ].join(" "),
   dialog: [
     // overflow-CLIP, not hidden: a hidden box is still programmatically

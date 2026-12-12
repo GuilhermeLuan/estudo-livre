@@ -53,7 +53,7 @@ function ItemDeNavegacao({ href, selecionado, icone: Icone, contador, titulo, ch
       aria-current={selecionado ? "page" : undefined}
       title={titulo ?? (typeof children === "string" ? children : undefined)}
       className={cx(
-        "relative flex h-9 items-center gap-2 rounded-xl px-2 text-body-medium group-data-recolhida/sidebar:justify-center outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring",
+        "button-press-motion relative flex h-9 items-center gap-2 rounded-xl px-2 text-body-medium group-data-recolhida/sidebar:justify-center outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring",
         selecionado ? "bg-button-primary text-text-white shadow-xs" : "text-text-secondary hover:bg-background-secondary-hover",
       )}
     >
@@ -221,7 +221,7 @@ export function FaixaMovelDoCronometro() {
 
 function Aba({ href, selecionada, icone: Icone, children }: { href: string; selecionada: boolean; icone: typeof RiHome5Line; children: ReactNode }) {
   return (
-    <Link href={href} aria-current={selecionada ? "page" : undefined} className={cx("grid flex-1 justify-items-center gap-0.5 py-1 text-caption-1-medium", selecionada ? "text-accent-600" : "text-text-secondary")}>
+    <Link href={href} aria-current={selecionada ? "page" : undefined} className={cx("button-press-motion grid flex-1 justify-items-center gap-0.5 py-1 text-caption-1-medium", selecionada ? "text-accent-600" : "text-text-secondary")}>
       <Icone className="size-6" aria-hidden />
       {children}
     </Link>
@@ -248,7 +248,7 @@ export function BarraDeAbas() {
         aria-label="Registrar estudo"
         disabled={materias.length === 0}
         onClick={() => abrirRegistro()}
-        className="-mt-6 grid size-14 place-items-center rounded-2xl bg-button-primary text-text-white shadow-md outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring disabled:opacity-50"
+        className="button-press-motion -mt-6 grid size-14 place-items-center rounded-2xl bg-button-primary text-text-white shadow-md outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring disabled:opacity-50"
       >
         <RiAddLine className="size-7" aria-hidden />
       </button>
