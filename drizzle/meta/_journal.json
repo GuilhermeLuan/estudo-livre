@@ -92,6 +92,13 @@
       "when": 1796773614583,
       "tag": "0012_descanso",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797296004822,
+      "tag": "0013_registrar_e_continuar",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,1 @@
+ALTER TABLE "cronometro" ADD COLUMN "registrado_segundos" integer DEFAULT 0 NOT NULL;

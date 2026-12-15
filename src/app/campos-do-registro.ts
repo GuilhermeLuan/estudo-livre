@@ -1,8 +1,20 @@
 import type { TipoDeEstudo } from "@/dominio";
 import type { Nota } from "@/revisao";
 
-/** Campo que liga o formulário de registro ao Cronômetro: presente, o registro consome o Cronômetro ao salvar. */
+/**
+ * Campos que ligam o formulário de registro ao Cronômetro: o modo ("continuar" ou "parar") e o trecho
+ * (`desde`, `ate`, em segundos). Presentes, o registro leva o trecho ao salvar.
+ */
 export const CAMPO_CRONOMETRO = "cronometro";
+export const CAMPO_DESDE = "cronometroDesde";
+export const CAMPO_ATE = "cronometroAte";
+
+/** O trecho do Cronômetro que o formulário leva, ou nada; números inválidos o caso de uso recusa. */
+export function lerTrechoDoCronometro(dados: FormData) {
+  const modo = texto(dados, CAMPO_CRONOMETRO);
+  if (modo !== "continuar" && modo !== "parar") return undefined;
+  return { modo, desde: Number(texto(dados, CAMPO_DESDE)), ate: Number(texto(dados, CAMPO_ATE)) } as const;
+}
 
 export type ModoDoConteudo = "topico" | "livre" | "nenhum";
 

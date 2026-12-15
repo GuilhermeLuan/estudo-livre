@@ -1,18 +1,18 @@
 "use client";
 
-import { RiArrowDownSLine, RiCupLine, RiDeleteBinLine, RiPauseLine, RiPlayLine, RiSkipForwardLine, RiStopFill, RiTimerLine } from "@remixicon/react";
+import { RiAddLine, RiArrowDownSLine, RiCupLine, RiDeleteBinLine, RiPauseLine, RiPlayLine, RiSkipForwardLine, RiStopFill, RiTimerLine } from "@remixicon/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState, useTransition } from "react";
 import type { CronometroAtivo, CronometroParado } from "@/casos-de-uso";
 import { Button, buttonStyles } from "@/components/base/buttons/button";
 import { Dropdown, DropdownGroup, DropdownItem, DropdownPopover, DropdownTrigger } from "@/components/base/dropdown/dropdown";
-import { DESCANSOS } from "@/dominio";
+import { DESCANSOS, TRECHO_MINIMO_SEGUNDOS } from "@/dominio";
 import { IconButton } from "@/components/base/buttons/icon-button";
 import { Chip } from "@/components/base/badges/chip";
 import { ProgressTrack } from "@/components/base/progress/progress";
 import { cx } from "@/utils/cx";
-import { descartar, iniciar as iniciarNoServidor, parar, pausar, retomar, type ResultadoDoCronometro } from "./acoes-cronometro";
+import { continuar, descartar, iniciar as iniciarNoServidor, parar, pausar, retomar, type ResultadoDoCronometro } from "./acoes-cronometro";
 import { Aviso } from "./aviso";
 import { type MateriaParaRegistro, RegistroDeEstudo } from "./formulario-de-registro";
 import { liberarSom, tocarSinal } from "./sinal";
@@ -81,6 +81,8 @@ type Contexto = {
   iniciar: (materia: MateriaParaIniciar, metaMinutos?: number | null) => void;
   pausarOuRetomar: () => void;
   pararERegistrar: () => void;
+  /** Abre o registro com o tempo desde o último registro; o Cronômetro segue como está. */
+  registrarEContinuar: () => void;
   descartar: () => void;
   /** O Descanso em curso, que vive só neste aparelho: quando acaba (em ms) e quantos minutos dura. */
   descanso: Descanso | null;
@@ -215,6 +217,12 @@ export function ProvedorDoCronometro({ ativo, materias, materiasArquivadas, mate
     pararERegistrar: () =>
       executar(async () => {
         const resultado = await parar();
+        if (!resultado.parado) return setAviso(resultado.erro ?? resultado.aviso ?? null);
+        abrir(resultado.parado.materiaId, resultado.parado, resultado.parado.topicoId);
+      }),
+    registrarEContinuar: () =>
+      executar(async () => {
+        const resultado = await continuar();
         if (!resultado.parado) return setAviso(resultado.erro ?? null);
         abrir(resultado.parado.materiaId, resultado.parado, resultado.parado.topicoId);
       }),
@@ -225,8 +233,10 @@ export function ProvedorDoCronometro({ ativo, materias, materiasArquivadas, mate
       liberarSom();
       executar(async () => {
         const resultado = await parar();
-        if (!resultado.parado) return setAviso(resultado.erro ?? null);
+        if (resultado.erro) return setAviso(resultado.erro);
         guardarDescanso({ fim: Date.now() + minutos * 60_000, minutos });
+        // Sem tempo a registrar, o Cronômetro já sumiu: só o Descanso começa.
+        if (!resultado.parado) return setAviso(resultado.aviso ?? null);
         abrir(resultado.parado.materiaId, resultado.parado, resultado.parado.topicoId);
       });
     },
@@ -304,13 +314,13 @@ export function CartaoDoCronometro({ variante }: { variante: "cartao" | "grande"
     >
       {descanso && <CartaoDoDescanso descanso={descanso} variante={variante} />}
       {/* A chave remonta o relógio local a cada leitura do servidor. */}
-      {ativo && <ConteudoDoCartao key={`${ativo.segundos}-${ativo.rodando}`} ativo={ativo} variante={variante} />}
+      {ativo && <ConteudoDoCartao key={`${ativo.segundos}-${ativo.rodando}-${ativo.registradoSegundos}`} ativo={ativo} variante={variante} />}
     </div>
   );
 }
 
 function ConteudoDoCartao({ ativo, variante }: { ativo: CronometroAtivo; variante: "cartao" | "grande" | "faixa" | "mini" }) {
-  const { pendente, pausarOuRetomar, pararERegistrar, descartar } = useCronometro();
+  const { pendente, pausarOuRetomar, pararERegistrar, registrarEContinuar, descartar } = useCronometro();
   const total = useSegundos(ativo.segundos, ativo.rodando);
   const { metaMinutos } = ativo;
   const metaAtingida = !!metaMinutos && total >= metaMinutos * 60;
@@ -383,6 +393,7 @@ function ConteudoDoCartao({ ativo, variante }: { ativo: CronometroAtivo; variant
           <p className="text-caption-1-medium text-text-tertiary">{metaAtingida ? `estudados · a meta era ${metaMinutos} min` : "restantes"}</p>
         )}
         <p className="truncate text-body-regular text-text-secondary">{quem}</p>
+        {ativo.registradoSegundos > 0 && <p className="text-caption-1-medium text-text-tertiary">{Math.round(ativo.registradoSegundos / 60)} min registrados</p>}
       </div>
       {metaMinutos && <MetaDoPomodoro total={total} metaMinutos={metaMinutos} />}
       <div className="grid grid-cols-2 gap-2">
@@ -395,6 +406,16 @@ function ConteudoDoCartao({ ativo, variante }: { ativo: CronometroAtivo; variant
         )}
         <Button size={grande ? "medium" : "small"} leadingIcon={RiStopFill} disabled={pendente} onClick={pararERegistrar}>
           {grande ? "Parar e registrar" : "Parar"}
+        </Button>
+        <Button
+          variant="secondary"
+          size={grande ? "medium" : "small"}
+          leadingIcon={RiAddLine}
+          className="col-span-2"
+          disabled={pendente || total - ativo.registradoSegundos < TRECHO_MINIMO_SEGUNDOS}
+          onClick={registrarEContinuar}
+        >
+          Registrar e continuar
         </Button>
       </div>
     </div>

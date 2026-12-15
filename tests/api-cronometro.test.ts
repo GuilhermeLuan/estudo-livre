@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { adicionarEtapa, criarCiclo, iniciarCronometro, pausarCronometro } from "@/casos-de-uso";
+import { adicionarEtapa, criarCiclo, iniciarCronometro, pausarCronometro, registrarEstudo, trechoDoCronometro } from "@/casos-de-uso";
 import { responderCronometro } from "@/app/api/cronometro/responder";
 import { authDeTeste, bancoDeTeste, cadastrar, limparBanco } from "./apoio";
 
@@ -28,6 +28,17 @@ const ler = async (headers: Headers, agora?: Date) => {
 };
 
 describe("GET /api/cronometro", () => {
+  it("depois de um Registro parcial, o Cronômetro segue rodando para a Extensão (critério 4)", async () => {
+    const ana = await cadastrar(db, "ana@exemplo.com");
+    const materia = await materiaDe(ana);
+    const agora = new Date();
+    await iniciarCronometro(db, ana, materia, new Date(agora.getTime() - 20 * 60_000), null, 50);
+    const trecho = await trechoDoCronometro(db, ana, agora);
+    await registrarEstudo(db, ana, materia, { tipo: "Teoria", duracaoMinutos: trecho.duracaoMinutos }, { cronometro: trecho, agora });
+
+    expect(await ler(await comSessao("ana@exemplo.com"))).toMatchObject({ status: 200, corpo: { rodando: true } });
+  });
+
   it("Cronômetro rodando, Livre ou Pomodoro além da Meta, responde 200 rodando true", async () => {
     const ana = await cadastrar(db, "ana@exemplo.com");
     const bia = await cadastrar(db, "bia@exemplo.com");

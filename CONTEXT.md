@@ -87,8 +87,12 @@ Natureza da sessão: Teoria, Exercícios, Revisão, Videoaula ou Leitura de lei.
 _Evitar_: Modalidade, categoria
 
 **Cronômetro**:
-Medidor único por usuário, com pausa, que ao parar abre um registro de estudo com a duração preenchida. Roda no modo Livre ou Pomodoro.
+Medidor único por usuário, com pausa, que ao parar abre um registro de estudo com o tempo ainda não registrado. Roda no modo Livre ou Pomodoro.
 _Evitar_: Timer
+
+**Registrar e continuar**:
+Registro de estudo feito com o Cronômetro rodando ou pausado, que recebe o tempo desde o último registro sem parar o Cronômetro; a contagem até a Meta do pomodoro segue com o tempo estudado total. Com Cronômetro existente, todo botão "Registrar" do app abre o registro assim.
+_Evitar_: Registro parcial, fatiar
 
 **Pomodoro**:
 Modo do Cronômetro com uma Meta do pomodoro: conta para trás, avisa com um som ao atingir a Meta e segue contando até o Usuário parar.

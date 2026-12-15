@@ -2,7 +2,7 @@ import { and, eq, isNotNull, isNull, sql, type SQL } from "drizzle-orm";
 import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
 import type { Db } from "@/db";
 import { ciclo, cronometro, materia, topico } from "@/db/schema";
-import { LIMITES_DO_REGISTRO, METAS_DO_POMODORO } from "@/dominio";
+import { LIMITES_DO_REGISTRO, METAS_DO_POMODORO, TRECHO_MINIMO_SEGUNDOS } from "@/dominio";
 import { ESCRITA_EM_ARQUIVADO, NaoEncontradoError, ValidacaoError } from "./erros";
 import type { Usuario } from "./usuario";
 
@@ -18,6 +18,8 @@ export type CronometroAtivo = {
   rodando: boolean;
   /** A Meta do pomodoro em minutos, ou nula no modo Livre. */
   metaMinutos: number | null;
+  /** Parte de `segundos` que já virou Registro com "Registrar e continuar". */
+  registradoSegundos: number;
 };
 
 export function validarMeta(metaMinutos: number | null): void {
@@ -25,20 +27,47 @@ export function validarMeta(metaMinutos: number | null): void {
     throw new ValidacaoError("O pomodoro dura 30 ou 50 minutos.");
 }
 
-/** O que o Cronômetro parado sugere ao Registro de estudo. */
+/**
+ * O trecho do Cronômetro que um Registro de estudo recebe: "continuar" mantém o Cronômetro, "parar" o
+ * encerra ao salvar.
+ */
 export type SugestaoDeRegistro = {
+  modo: "continuar" | "parar";
   /** Minutos arredondados, de 1 minuto a 24 horas. */
   duracaoMinutos: number;
   /** O tempo passou de 24 horas e a duração sugerida foi limitada. */
   passouDoLimite: boolean;
+  /** O tempo já registrado quando o trecho foi lido: o Registro só grava se ainda for este. */
+  desde: number;
+  /** O tempo estudado quando o trecho foi lido: o fim do trecho. */
+  ate: number;
 };
 
 export type CronometroParado = SugestaoDeRegistro & { materiaId: string; topicoId: string | null };
 
+/** Recusa de um Registro cujo trecho outro Registro já levou (dois cliques, outro aparelho). */
+export const TEMPO_JA_REGISTRADO = "Este tempo já foi registrado. Atualizamos o cronômetro.";
+
+
+/**
+ * Minutos que o trecho de `desde` a `ate` vale. A marca do registrado avança por eles × 60, não até
+ * `ate`: o arredondamento de um trecho passa para o próximo e a soma fica fiel ao tempo estudado.
+ */
+export function minutosDoTrecho(desde: number, ate: number): { minutos: number; passouDoLimite: boolean } {
+  const minutos = Math.max(1, Math.round((ate - desde) / 60));
+  const { duracaoMaximaMinutos } = LIMITES_DO_REGISTRO;
+  return { minutos: Math.min(minutos, duracaoMaximaMinutos), passouDoLimite: minutos > duracaoMaximaMinutos };
+}
+
+function sugestao(ativo: CronometroAtivo, modo: SugestaoDeRegistro["modo"]): CronometroParado {
+  const { minutos, passouDoLimite } = minutosDoTrecho(ativo.registradoSegundos, ativo.segundos);
+  return { modo, materiaId: ativo.materiaId, topicoId: ativo.topicoId, duracaoMinutos: minutos, passouDoLimite, desde: ativo.registradoSegundos, ate: ativo.segundos };
+}
+
 const POSTGRES_VIOLACAO_DE_UNICIDADE = "23505";
 
 /** Regra única do tempo estudado: o acumulado mais o trecho que está correndo (nenhum, se pausado). */
-const segundosAte = (agora: Date) =>
+export const segundosAte = (agora: Date) =>
   sql<number>`${cronometro.acumuladoSegundos} + coalesce(greatest(0, round(extract(epoch from (${agora.toISOString()}::timestamptz - ${cronometro.rodandoDesde})))), 0)::int`;
 
 export async function obterCronometro(db: Db, usuario: Usuario, agora = new Date()): Promise<CronometroAtivo | null> {
@@ -52,6 +81,7 @@ export async function obterCronometro(db: Db, usuario: Usuario, agora = new Date
       segundos: segundosAte(agora),
       rodando: sql<boolean>`${cronometro.rodandoDesde} is not null`,
       metaMinutos: cronometro.metaMinutos,
+      registradoSegundos: cronometro.registradoSegundos,
     })
     .from(cronometro)
     .innerJoin(materia, eq(materia.id, cronometro.materiaId))
@@ -118,15 +148,29 @@ export async function descartarCronometro(db: Db, usuario: Usuario): Promise<voi
 }
 
 /**
- * Pausa o Cronômetro e devolve a duração para preencher o Registro de estudo. O Cronômetro só
- * some quando o registro é salvo (`registrarEstudo` com `cronometro: true`); cancelar o formulário
- * o deixa pausado.
+ * Lê o trecho ainda não registrado sem pausar o Cronômetro, para "Registrar e continuar". O
+ * registrado só avança quando o Registro é salvo; cancelar o formulário não muda nada.
  */
-export async function pararCronometro(db: Db, usuario: Usuario, agora = new Date()): Promise<CronometroParado> {
+export async function trechoDoCronometro(db: Db, usuario: Usuario, agora = new Date()): Promise<CronometroParado> {
+  const ativo = await obterCronometro(db, usuario, agora);
+  if (!ativo) throw new NaoEncontradoError("Cronômetro");
+  if (ativo.segundos - ativo.registradoSegundos < TRECHO_MINIMO_SEGUNDOS) throw new ValidacaoError("Ainda não há 1 minuto para registrar.");
+  return sugestao(ativo, "continuar");
+}
+
+/**
+ * Pausa o Cronômetro e devolve o trecho ainda não registrado para preencher o Registro de estudo. O
+ * Cronômetro só some quando o registro é salvo (`registrarEstudo` com o trecho); cancelar o
+ * formulário o deixa pausado. Sem 1 minuto a registrar depois de Registros parciais, o Cronômetro
+ * some já aqui e devolve nulo: não há o que registrar.
+ */
+export async function pararCronometro(db: Db, usuario: Usuario, agora = new Date()): Promise<CronometroParado | null> {
   await pausarCronometro(db, usuario, agora);
   const ativo = await obterCronometro(db, usuario, agora);
   if (!ativo) throw new NaoEncontradoError("Cronômetro");
-  const minutos = Math.max(1, Math.round(ativo.segundos / 60));
-  const { duracaoMaximaMinutos } = LIMITES_DO_REGISTRO;
-  return { materiaId: ativo.materiaId, topicoId: ativo.topicoId, duracaoMinutos: Math.min(minutos, duracaoMaximaMinutos), passouDoLimite: minutos > duracaoMaximaMinutos };
+  if (ativo.registradoSegundos > 0 && ativo.segundos - ativo.registradoSegundos < TRECHO_MINIMO_SEGUNDOS) {
+    await db.delete(cronometro).where(eq(cronometro.usuarioId, usuario.id));
+    return null;
+  }
+  return sugestao(ativo, "parar");
 }
