@@ -166,6 +166,8 @@ export const cronometro = pgTable("cronometro", {
   metaMinutos: integer("meta_minutos"),
   // Tempo estudado que já virou Registro com "Registrar e continuar"; o próximo Registro recebe o resto.
   registradoSegundos: integer("registrado_segundos").notNull().default(0),
+  // Identifica o Cronômetro: um Registro lido de um Cronômetro que foi descartado não leva tempo do seguinte.
+  iniciadoEm: timestamp("iniciado_em", { withTimezone: true }).notNull().defaultNow(),
 });
 
 /** Preferências do Usuário; sem linha, valem os padrões (Cronômetro em modo Livre). */

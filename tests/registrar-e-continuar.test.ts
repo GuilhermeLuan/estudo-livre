@@ -1,6 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
   adicionarEtapa,
+  descartarCronometro,
   criarCiclo,
   criarTopico,
   iniciarCronometro,
@@ -135,6 +136,19 @@ describe("registrar e continuar: salvar", () => {
     expect(await obterCronometro(db, ana, depois(min(16)))).toMatchObject({ topicoId: null, rodando: true });
     expect(await trechoDoCronometro(db, ana, depois(min(20)))).toMatchObject({ topicoId: null });
   });
+
+  it("um Registro parcial em outra Matéria mantém o Tópico da Revisão no Cronômetro (critério 12)", async () => {
+    const ana = await cadastrar(db, "ana@exemplo.com");
+    const { id } = await criarCiclo(db, ana, { nome: "TI" });
+    const fundamentos = (await adicionarEtapa(db, ana, id, { nome: "Fundamentos de Programação", cargaMinutos: 60 })).materiaId;
+    const oo = (await adicionarEtapa(db, ana, id, { nome: "Orientação a Objetos", cargaMinutos: 60 })).materiaId;
+    const { id: lacos } = await criarTopico(db, ana, fundamentos, { nome: "Laços" });
+    await iniciarCronometro(db, ana, fundamentos, T0, lacos, 50);
+
+    await salvar(ana, oo, await trechoDoCronometro(db, ana, depois(min(15))), depois(min(15)));
+
+    expect(await obterCronometro(db, ana, depois(min(16)))).toMatchObject({ topicoId: lacos });
+  });
 });
 
 describe("registrar e continuar: o mesmo tempo nunca entra em dois Registros", () => {
@@ -183,7 +197,7 @@ describe("registrar e continuar: o mesmo tempo nunca entra em dois Registros", (
   it("recusa um `ate` além do tempo estudado ou que não passa de `desde` (critério 7)", async () => {
     const { ana, fundamentos } = await pomodoro();
     const agora = depois(min(15));
-    const trecho = (ate: number, desde = 0): CronometroParado => ({ modo: "continuar", materiaId: fundamentos, topicoId: null, duracaoMinutos: 15, passouDoLimite: false, desde, ate });
+    const trecho = (ate: number, desde = 0): CronometroParado => ({ modo: "continuar", materiaId: fundamentos, topicoId: null, duracaoMinutos: 15, passouDoLimite: false, desde, ate, inicio: T0.getTime() });
     const recusa = new ValidacaoError(TEMPO_JA_REGISTRADO);
 
     await expect(salvar(ana, fundamentos, trecho(min(15) + 10), agora)).rejects.toThrow(recusa);
@@ -194,6 +208,18 @@ describe("registrar e continuar: o mesmo tempo nunca entra em dois Registros", (
 
     await salvar(ana, fundamentos, trecho(min(15)), agora);
     expect(await registros()).toHaveLength(1);
+  });
+
+  it("um formulário de um Cronômetro descartado não leva tempo do Cronômetro seguinte (Must never 1)", async () => {
+    const { ana, fundamentos, oo } = await pomodoro();
+    const doAntigo = await trechoDoCronometro(db, ana, depois(min(15, 20)));
+    await descartarCronometro(db, ana);
+    await iniciarCronometro(db, ana, oo, depois(min(16)), null, 50);
+
+    await expect(salvar(ana, fundamentos, doAntigo, depois(min(32)))).rejects.toThrow(new ValidacaoError(TEMPO_JA_REGISTRADO));
+
+    expect(await registros()).toEqual([]);
+    expect(await obterCronometro(db, ana, depois(min(32)))).toMatchObject({ materiaId: oo, registradoSegundos: 0, segundos: min(16) });
   });
 
   it("sem Cronômetro, um Registro com trecho é recusado", async () => {

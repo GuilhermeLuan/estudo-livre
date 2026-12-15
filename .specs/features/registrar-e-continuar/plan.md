@@ -3,7 +3,7 @@
 **Approved**: 2026-12-14 - user: "Aprovado, pode implementar"
 **Settled mid-build:** none
 **Review:** sent at 48f09ab
-**Fix pass:** pending
+**Fix pass:** done - o Cronômetro ganha `iniciado_em` e o Registro só leva o trecho se o Cronômetro ainda é o mesmo (finding 1: formulário de um Cronômetro descartado tirava tempo do seguinte); o Tópico da Revisão só sai do Cronômetro quando o Registro parcial é dele (nota do critério 12); o Aviso de Volta fechada num Registro parcial diz também "O cronômetro continua."
 **Break the plan:** round 1 - critical: 1 - (C) a guarda só olhava o fim do trecho: dois formulários abertos em momentos diferentes gravavam o mesmo trecho duas vezes; o formulário agora leva também `desde` e o servidor exige `registrado = desde` (Must never 1, critérios 6, 7); (H) criterio 14 quebrava "Parar e descansar", que não abria o Descanso: `descansar` e `pararERegistrar` entram em shared code e o critério 14 cobre os dois; (H) arredondar cada trecho perdia até 30 s por trecho: a marca avança pelos minutos sugeridos × 60, e a sobra passa para o próximo (critério 16)
 
 ## Problem
@@ -16,7 +16,7 @@ Quando isto sair, o Usuário registra o que estudou até agora sem parar o Cron�
 
 | Must never | Mechanism | Criterion |
 | --- | --- | --- |
-| O mesmo trecho de tempo entrar em dois Registros (dois cliques, dois aparelhos, registrar e continuar seguido de parar) | o formulário leva `desde` (o registrado de quando abriu) e `ate`; `registrarEstudo` trava a linha do Cronômetro e só grava se `registrado = desde` e `ate <= tempo estudado agora`, e avança `registrado` na mesma transação | 6, 7 |
+| O mesmo trecho de tempo entrar em dois Registros (dois cliques, dois aparelhos, registrar e continuar seguido de parar) | o formulário leva `desde` (o registrado de quando abriu) e `ate`; `registrarEstudo` trava a linha do Cronômetro e só grava se o Cronômetro é o mesmo (`iniciado_em = inicio`), `registrado = desde` e `ate <= tempo estudado agora`, e avança `registrado` na mesma transação | 6, 7 |
 | Tempo estudado se perder ao cancelar o formulário ou quando a gravação falha | `registrado` só muda na transação que insere o Registro | 5, 8 |
 | Registrar e continuar zerar ou pausar o Cronômetro, ou mudar a contagem até a Meta | a operação não toca `acumuladoSegundos` nem `rodandoDesde` | 3, 4 |
 | A Extensão de bloqueio liberar os sites durante ou depois de um Registro parcial | o Cronômetro continua com `rodandoDesde`; `/api/cronometro` lê o mesmo campo | 4 |
@@ -105,6 +105,7 @@ None - nada consumido fora do app; as server actions novas ou alteradas só são
 
 | One-way door | Literal shape | Alternative rejected |
 | --- | --- | --- |
+| 2. identidade do Cronômetro, achada na revisão | `iniciado_em timestamptz not null default now()` em `cronometro` (migração `drizzle/0014_cronometro_iniciado_em.sql`), gravado com o instante de Iniciar; o formulário leva `inicio` | um id novo na linha: a chave é o Usuário e nada mais lê o id; o instante de início já identifica o Cronômetro |
 | 1. tempo já registrado guardado no Cronômetro | `registrado_segundos integer not null default 0` em `cronometro` (migração `drizzle/0013_*.sql`) | descontar o trecho de `acumulado_segundos`: zeraria a contagem até a Meta e o relógio que o Usuário vê, que é o que o pedido quer manter |
 
 - Nothing else in this change is hard to reverse

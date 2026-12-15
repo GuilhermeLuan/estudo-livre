@@ -8,12 +8,13 @@ import type { Nota } from "@/revisao";
 export const CAMPO_CRONOMETRO = "cronometro";
 export const CAMPO_DESDE = "cronometroDesde";
 export const CAMPO_ATE = "cronometroAte";
+export const CAMPO_INICIO = "cronometroInicio";
 
 /** O trecho do Cronômetro que o formulário leva, ou nada; números inválidos o caso de uso recusa. */
 export function lerTrechoDoCronometro(dados: FormData) {
   const modo = texto(dados, CAMPO_CRONOMETRO);
   if (modo !== "continuar" && modo !== "parar") return undefined;
-  return { modo, desde: Number(texto(dados, CAMPO_DESDE)), ate: Number(texto(dados, CAMPO_ATE)) } as const;
+  return { modo, desde: Number(texto(dados, CAMPO_DESDE)), ate: Number(texto(dados, CAMPO_ATE)), inicio: Number(texto(dados, CAMPO_INICIO)) } as const;
 }
 
 export type ModoDoConteudo = "topico" | "livre" | "nenhum";

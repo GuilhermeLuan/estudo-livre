@@ -13,7 +13,7 @@ import { Textarea } from "@/components/base/textarea/textarea";
 import { hojeEmBrasilia } from "@/dia";
 import { LIMITES_DO_REGISTRO, percentualDeAcerto, TIPOS_DE_ESTUDO, type TipoDeEstudo } from "@/dominio";
 import { fraseDaNota, NOTAS, sugerirNota, type Faixas, type Nota } from "@/revisao";
-import { CAMPO_ATE, CAMPO_CRONOMETRO, CAMPO_DESDE, type ModoDoConteudo } from "./campos-do-registro";
+import { CAMPO_ATE, CAMPO_CRONOMETRO, CAMPO_DESDE, CAMPO_INICIO, type ModoDoConteudo } from "./campos-do-registro";
 import { estimarRevisao } from "./acoes-revisao";
 import { diaMes } from "./formato";
 import { registrar, type EstadoRegistro } from "./acoes-estudo";
@@ -151,6 +151,7 @@ function Formulario({
             <input type="hidden" name={CAMPO_CRONOMETRO} value={sessaoCronometrada.modo} />
             <input type="hidden" name={CAMPO_DESDE} value={sessaoCronometrada.desde} />
             <input type="hidden" name={CAMPO_ATE} value={sessaoCronometrada.ate} />
+            <input type="hidden" name={CAMPO_INICIO} value={sessaoCronometrada.inicio} />
           </>
         )}
         <Select

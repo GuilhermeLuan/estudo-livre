@@ -85,7 +85,7 @@ export type OpcoesDoRegistro = {
    * O registro leva o trecho de `desde` a `ate` do Cronômetro do Usuário (em qualquer Matéria):
    * "continuar" avança o tempo registrado e mantém o Cronômetro; "parar" o encerra.
    */
-  cronometro?: { modo: "continuar" | "parar"; desde: number; ate: number };
+  cronometro?: { modo: "continuar" | "parar"; desde: number; ate: number; inicio: number };
   /** O instante que vale como "agora" para conferir o trecho; padrão: o momento atual. */
   agora?: Date;
 };
@@ -118,17 +118,21 @@ export async function registrarEstudo(db: Db, usuario: Usuario, materiaId: strin
     if (trecho) {
       // A trava do Cronômetro faz dois Registros do mesmo trecho (dois cliques, dois aparelhos) passarem um de cada vez.
       const [atual] = await tx
-        .select({ registrado: cronometro.registradoSegundos, segundos: segundosAte(opcoes.agora ?? new Date()) })
+        .select({ registrado: cronometro.registradoSegundos, segundos: segundosAte(opcoes.agora ?? new Date()), iniciadoEm: cronometro.iniciadoEm, topicoId: cronometro.topicoId })
         .from(cronometro)
         .where(eq(cronometro.usuarioId, usuario.id))
         .for("update");
-      const valido = atual && Number.isInteger(trecho.desde) && Number.isInteger(trecho.ate) && atual.registrado === trecho.desde && trecho.ate > trecho.desde && trecho.ate <= atual.segundos;
+      const valido = atual && atual.iniciadoEm.getTime() === trecho.inicio && Number.isInteger(trecho.desde) && Number.isInteger(trecho.ate) && atual.registrado === trecho.desde && trecho.ate > trecho.desde && trecho.ate <= atual.segundos;
       if (!valido) throw new ValidacaoError(TEMPO_JA_REGISTRADO);
       if (trecho.modo === "parar") await tx.delete(cronometro).where(eq(cronometro.usuarioId, usuario.id));
       else
         await tx
           .update(cronometro)
-          .set({ registradoSegundos: trecho.desde + minutosDoTrecho(trecho.desde, trecho.ate).minutos * 60, topicoId: null })
+          .set({
+            registradoSegundos: trecho.desde + minutosDoTrecho(trecho.desde, trecho.ate).minutos * 60,
+            // Só o Registro que estudou o Tópico da Revisão a cumpre; outra Matéria a deixa no Cronômetro.
+            topicoId: registro.topicoId && registro.topicoId === atual.topicoId ? null : atual.topicoId,
+          })
           .where(eq(cronometro.usuarioId, usuario.id));
     }
     const voltaFechada = await avaliarFechamentoDaVolta(tx, alvo.cicloId);

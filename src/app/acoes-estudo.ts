@@ -18,7 +18,7 @@ export async function registrar(estado: EstadoRegistro, dados: FormData): Promis
     revalidatePath("/", "layout");
     return {
       aviso: voltaFechada
-        ? `Volta ${voltaFechada} fechada. Volta ${voltaFechada + 1} começou em ${ciclo}.`
+        ? `Volta ${voltaFechada} fechada. Volta ${voltaFechada + 1} começou em ${ciclo}.${cronometro?.modo === "continuar" ? " O cronômetro continua." : ""}`
         : cronometro?.modo === "continuar"
           ? `Estudo registrado em ${materia}. O cronômetro continua.`
           : `Estudo registrado em ${materia}.`,

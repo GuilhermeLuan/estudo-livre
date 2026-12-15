@@ -20,6 +20,8 @@ export type CronometroAtivo = {
   metaMinutos: number | null;
   /** Parte de `segundos` que já virou Registro com "Registrar e continuar". */
   registradoSegundos: number;
+  /** Quando este Cronômetro começou: distingue um Cronômetro de outro iniciado depois. */
+  iniciadoEm: Date;
 };
 
 export function validarMeta(metaMinutos: number | null): void {
@@ -41,6 +43,8 @@ export type SugestaoDeRegistro = {
   desde: number;
   /** O tempo estudado quando o trecho foi lido: o fim do trecho. */
   ate: number;
+  /** O início do Cronômetro lido, em milissegundos: o Registro só grava se ainda for o mesmo Cronômetro. */
+  inicio: number;
 };
 
 export type CronometroParado = SugestaoDeRegistro & { materiaId: string; topicoId: string | null };
@@ -61,7 +65,7 @@ export function minutosDoTrecho(desde: number, ate: number): { minutos: number; 
 
 function sugestao(ativo: CronometroAtivo, modo: SugestaoDeRegistro["modo"]): CronometroParado {
   const { minutos, passouDoLimite } = minutosDoTrecho(ativo.registradoSegundos, ativo.segundos);
-  return { modo, materiaId: ativo.materiaId, topicoId: ativo.topicoId, duracaoMinutos: minutos, passouDoLimite, desde: ativo.registradoSegundos, ate: ativo.segundos };
+  return { modo, materiaId: ativo.materiaId, topicoId: ativo.topicoId, duracaoMinutos: minutos, passouDoLimite, desde: ativo.registradoSegundos, ate: ativo.segundos, inicio: ativo.iniciadoEm.getTime() };
 }
 
 const POSTGRES_VIOLACAO_DE_UNICIDADE = "23505";
@@ -82,6 +86,7 @@ export async function obterCronometro(db: Db, usuario: Usuario, agora = new Date
       rodando: sql<boolean>`${cronometro.rodandoDesde} is not null`,
       metaMinutos: cronometro.metaMinutos,
       registradoSegundos: cronometro.registradoSegundos,
+      iniciadoEm: cronometro.iniciadoEm,
     })
     .from(cronometro)
     .innerJoin(materia, eq(materia.id, cronometro.materiaId))
@@ -112,7 +117,7 @@ export async function iniciarCronometro(db: Db, usuario: Usuario, materiaId: str
         if (!doTopico) throw new NaoEncontradoError("Tópico");
       }
       // A chave primária é o Usuário: o banco garante um único Cronômetro, mesmo com cliques simultâneos.
-      await tx.insert(cronometro).values({ usuarioId: usuario.id, materiaId, topicoId, rodandoDesde: agora, metaMinutos });
+      await tx.insert(cronometro).values({ usuarioId: usuario.id, materiaId, topicoId, rodandoDesde: agora, metaMinutos, iniciadoEm: agora });
     });
   } catch (erro) {
     if ((erro as { cause?: { code?: string } }).cause?.code === POSTGRES_VIOLACAO_DE_UNICIDADE)

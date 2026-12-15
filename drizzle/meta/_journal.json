@@ -99,6 +99,13 @@
       "when": 1797296004822,
       "tag": "0013_registrar_e_continuar",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797296961120,
+      "tag": "0014_cronometro_iniciado_em",
+      "breakpoints": true
     }
   ]
 }
