@@ -72,7 +72,10 @@ type Contexto = {
   /** O modo do botão Iniciar, das Configurações: a Meta do pomodoro, ou nula no Livre. */
   metaPadrao: number | null;
   pendente: boolean;
-  /** Abre o modal de registro; com `topicoId` (um Tópico da Matéria), ele já vem escolhido. */
+  /**
+   * Abre o modal de registro; com `topicoId` (um Tópico da Matéria), ele já vem escolhido. Com um
+   * Cronômetro existente, abre como "Registrar e continuar", com o tempo ainda não registrado.
+   */
   abrirRegistro: (materiaId?: string, topicoId?: string) => void;
   /**
    * Inicia o Cronômetro na Matéria; com `topicoId`, o registro ao parar sai com o Tópico.
@@ -201,7 +204,15 @@ export function ProvedorDoCronometro({ ativo, materias, materiasArquivadas, mate
     materiaPadrao,
     metaPadrao,
     pendente,
-    abrirRegistro: (materiaId, topicoId) => abrir(materiaId ?? materiaPadrao, undefined, topicoId),
+    abrirRegistro: (materiaId, topicoId) => {
+      if (!ativo) return abrir(materiaId ?? materiaPadrao, undefined, topicoId);
+      // O tempo do Cronômetro não pode virar também um registro manual. Sem 1 minuto a registrar, abre manual.
+      executar(async () => {
+        const { parado } = await continuar();
+        if (!parado) return abrir(materiaId ?? materiaPadrao, undefined, topicoId);
+        abrir(materiaId ?? parado.materiaId, parado, topicoId ?? (materiaId && materiaId !== parado.materiaId ? null : parado.topicoId));
+      });
+    },
     iniciar: (materia, escolhida) => {
       const meta = escolhida === undefined ? metaPadrao : escolhida;
       liberarSom();
