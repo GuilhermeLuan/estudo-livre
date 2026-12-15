@@ -1,4 +1,5 @@
 verified_sha: 016380633f55997c47e0885caa9fd1fabc0dd0f7
+fix_pass_sha: f2bed5da73564a29b538b81dabfeae986fd6bb77
 
 # Review: Registrar e continuar
 
