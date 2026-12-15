@@ -156,3 +156,6 @@ export const linhaDaEdicao = (m: { nome: string; questoesDaProva: number | null;
   questoes: m.questoesDaProva === null ? "" : String(m.questoesDaProva),
   dificuldade: m.dificuldade ?? ("media" as Dificuldade),
 });
+
+/** Menos que isto sem registrar não vira Registro do Cronômetro: "Registrar e continuar" fica desabilitado. */
+export const TRECHO_MINIMO_SEGUNDOS = 60;

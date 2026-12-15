@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import type { Db } from "@/db";
 import { ciclo, cronometro, materia, registroDeEstudo, topico } from "@/db/schema";
+import { segundosAte, minutosDoTrecho, TEMPO_JA_REGISTRADO } from "./cronometro";
 import { hojeEmBrasilia } from "@/dia";
 import { LIMITES_DO_REGISTRO, TIPOS_DE_ESTUDO, type TipoDeEstudo } from "@/dominio";
 import type { Nota } from "@/revisao";
@@ -80,8 +81,13 @@ export function validar(dados: DadosDoEstudo) {
 }
 
 export type OpcoesDoRegistro = {
-  /** O registro vem do Cronômetro do Usuário nesta Matéria: ele é consumido junto com a gravação. */
-  cronometro?: boolean;
+  /**
+   * O registro leva o trecho de `desde` a `ate` do Cronômetro do Usuário (em qualquer Matéria):
+   * "continuar" avança o tempo registrado e mantém o Cronômetro; "parar" o encerra.
+   */
+  cronometro?: { modo: "continuar" | "parar"; desde: number; ate: number; inicio: number };
+  /** O instante que vale como "agora" para conferir o trecho; padrão: o momento atual. */
+  agora?: Date;
 };
 
 export async function registrarEstudo(db: Db, usuario: Usuario, materiaId: string, dados: DadosDoEstudo, opcoes: OpcoesDoRegistro = {}): Promise<{ id: string; materia: string; ciclo: string; voltaFechada: number | null }> {
@@ -108,8 +114,27 @@ export async function registrarEstudo(db: Db, usuario: Usuario, materiaId: strin
     const [linha] = await tx.insert(registroDeEstudo).values({ materiaId, ...registro, nota, dataHora }).returning({ id: registroDeEstudo.id });
     // O Tópico estudado só muda pela marca do Usuário (AD-051).
     if (registro.topicoId) await recalcularTopico(tx, registro.topicoId);
-    if (opcoes.cronometro)
-      await tx.delete(cronometro).where(and(eq(cronometro.usuarioId, usuario.id), eq(cronometro.materiaId, materiaId)));
+    const trecho = opcoes.cronometro;
+    if (trecho) {
+      // A trava do Cronômetro faz dois Registros do mesmo trecho (dois cliques, dois aparelhos) passarem um de cada vez.
+      const [atual] = await tx
+        .select({ registrado: cronometro.registradoSegundos, segundos: segundosAte(opcoes.agora ?? new Date()), iniciadoEm: cronometro.iniciadoEm, topicoId: cronometro.topicoId })
+        .from(cronometro)
+        .where(eq(cronometro.usuarioId, usuario.id))
+        .for("update");
+      const valido = atual && atual.iniciadoEm.getTime() === trecho.inicio && Number.isInteger(trecho.desde) && Number.isInteger(trecho.ate) && atual.registrado === trecho.desde && trecho.ate > trecho.desde && trecho.ate <= atual.segundos;
+      if (!valido) throw new ValidacaoError(TEMPO_JA_REGISTRADO);
+      if (trecho.modo === "parar") await tx.delete(cronometro).where(eq(cronometro.usuarioId, usuario.id));
+      else
+        await tx
+          .update(cronometro)
+          .set({
+            registradoSegundos: trecho.desde + minutosDoTrecho(trecho.desde, trecho.ate).minutos * 60,
+            // Só o Registro que estudou o Tópico da Revisão a cumpre; outra Matéria a deixa no Cronômetro.
+            topicoId: registro.topicoId && registro.topicoId === atual.topicoId ? null : atual.topicoId,
+          })
+          .where(eq(cronometro.usuarioId, usuario.id));
+    }
     const voltaFechada = await avaliarFechamentoDaVolta(tx, alvo.cicloId);
     return { id: linha.id, materia: alvo.nome, ciclo: alvo.cicloNome, voltaFechada };
   });

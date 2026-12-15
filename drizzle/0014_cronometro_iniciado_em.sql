@@ -1,0 +1,1 @@
+ALTER TABLE "cronometro" ADD COLUMN "iniciado_em" timestamp with time zone DEFAULT now() NOT NULL;

@@ -13,7 +13,7 @@ import { Textarea } from "@/components/base/textarea/textarea";
 import { hojeEmBrasilia } from "@/dia";
 import { LIMITES_DO_REGISTRO, percentualDeAcerto, TIPOS_DE_ESTUDO, type TipoDeEstudo } from "@/dominio";
 import { fraseDaNota, NOTAS, sugerirNota, type Faixas, type Nota } from "@/revisao";
-import { CAMPO_CRONOMETRO, type ModoDoConteudo } from "./campos-do-registro";
+import { CAMPO_ATE, CAMPO_CRONOMETRO, CAMPO_DESDE, CAMPO_INICIO, type ModoDoConteudo } from "./campos-do-registro";
 import { estimarRevisao } from "./acoes-revisao";
 import { diaMes } from "./formato";
 import { registrar, type EstadoRegistro } from "./acoes-estudo";
@@ -138,7 +138,7 @@ function Formulario({
           cronometrado ? (
             <span className="inline-flex items-center gap-1.5">
               <RiTimerLine className="size-4" aria-hidden />
-              Duração preenchida pelo cronômetro
+              {sessaoCronometrada.modo === "continuar" ? "Tempo desde o último registro · o cronômetro continua" : "Duração preenchida pelo cronômetro"}
             </span>
           ) : undefined
         }
@@ -146,15 +146,17 @@ function Formulario({
       />
       <ModalBody className="grid grid-cols-[minmax(0,1fr)] gap-4 py-2">
         {edicao && <input type="hidden" name="registroId" value={edicao.id} />}
-        {cronometrado && (
+        {sessaoCronometrada && (
           <>
-            <input type="hidden" name="materiaId" value={materiaId} />
-            <input type="hidden" name={CAMPO_CRONOMETRO} value="sim" />
+            <input type="hidden" name={CAMPO_CRONOMETRO} value={sessaoCronometrada.modo} />
+            <input type="hidden" name={CAMPO_DESDE} value={sessaoCronometrada.desde} />
+            <input type="hidden" name={CAMPO_ATE} value={sessaoCronometrada.ate} />
+            <input type="hidden" name={CAMPO_INICIO} value={sessaoCronometrada.inicio} />
           </>
         )}
         <Select
           label="Matéria"
-          name={cronometrado ? undefined : "materiaId"}
+          name="materiaId"
           selectedKey={materiaId}
           onSelectionChange={(chave) => {
             const nova = String(chave);
@@ -162,7 +164,6 @@ function Formulario({
             setTopicoId("");
             if (modo === "topico" && !materias.find((m) => m.id === nova)?.topicos.length) setModo("livre");
           }}
-          isDisabled={cronometrado}
           className="w-full"
           triggerClassName="w-full"
         >

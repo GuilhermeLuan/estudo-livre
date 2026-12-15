@@ -8,6 +8,7 @@ import {
   pararCronometro,
   pausarCronometro,
   retomarCronometro,
+  trechoDoCronometro,
   type CronometroParado,
   type Usuario,
   ValidacaoError,
@@ -16,8 +17,8 @@ import { obterDb } from "@/db";
 import { exigirUsuario } from "@/sessao";
 
 export type ResultadoDoCronometro =
-  | { erro: string; parado?: undefined }
-  | { erro?: undefined; aviso?: string; /** Só em `parar`: a duração para preencher o registro. */ parado?: CronometroParado };
+  | { erro: string; parado?: undefined; aviso?: undefined }
+  | { erro?: undefined; aviso?: string; /** Em `parar` e `continuar`: o trecho para preencher o registro. */ parado?: CronometroParado };
 
 /** Executa a operação e traduz os erros esperados em mensagem; a tela se atualiza com o estado do servidor. */
 async function executar(operacao: (usuario: Usuario) => Promise<ResultadoDoCronometro | void>): Promise<ResultadoDoCronometro> {
@@ -54,6 +55,15 @@ export async function descartar() {
   });
 }
 
+/** Sem tempo a registrar depois de Registros parciais, o Cronômetro some sem abrir o registro. */
 export async function parar() {
-  return executar(async (u) => ({ parado: await pararCronometro(obterDb(), u) }));
+  return executar(async (u) => {
+    const parado = await pararCronometro(obterDb(), u);
+    return parado ? { parado } : { aviso: "Cronômetro parado. Todo o tempo já estava registrado." };
+  });
+}
+
+/** "Registrar e continuar": o trecho ainda não registrado, sem pausar o Cronômetro. */
+export async function continuar() {
+  return executar(async (u) => ({ parado: await trechoDoCronometro(obterDb(), u) }));
 }

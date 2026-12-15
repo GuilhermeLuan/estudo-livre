@@ -26,6 +26,8 @@ export {
   pararCronometro,
   pausarCronometro,
   retomarCronometro,
+  TEMPO_JA_REGISTRADO,
+  trechoDoCronometro,
   type CronometroAtivo,
   type CronometroParado,
   type SugestaoDeRegistro,

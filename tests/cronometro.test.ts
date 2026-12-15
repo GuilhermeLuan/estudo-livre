@@ -55,6 +55,8 @@ describe("cronômetro: iniciar e consultar", () => {
       segundos: 90,
       rodando: true,
       metaMinutos: null,
+      registradoSegundos: 0,
+      iniciadoEm: T0,
     });
   });
 
@@ -167,7 +169,7 @@ describe("cronômetro: parar e registrar", () => {
 
     const parado = await pararCronometro(db, ana, depois(25 * 60 + 40));
 
-    expect(parado).toEqual({ materiaId: portugues, topicoId: null, duracaoMinutos: 26, passouDoLimite: false });
+    expect(parado).toEqual({ modo: "parar", materiaId: portugues, topicoId: null, duracaoMinutos: 26, passouDoLimite: false, desde: 0, ate: 25 * 60 + 40, inicio: T0.getTime() });
     expect(await obterCronometro(db, ana, depois(9999))).toMatchObject({ segundos: 25 * 60 + 40, rodando: false });
   });
 
@@ -175,7 +177,7 @@ describe("cronômetro: parar e registrar", () => {
     const ana = await cadastrar(db, "ana@exemplo.com");
     const { portugues } = await cicloCom(ana);
     await iniciarCronometro(db, ana, portugues, T0);
-    expect((await pararCronometro(db, ana, depois(5))).duracaoMinutos).toBe(1);
+    expect((await pararCronometro(db, ana, depois(5)))?.duracaoMinutos).toBe(1);
 
     await retomarCronometro(db, ana, depois(5));
     const longo = await pararCronometro(db, ana, depois(30 * 3600));
@@ -186,9 +188,9 @@ describe("cronômetro: parar e registrar", () => {
     const ana = await cadastrar(db, "ana@exemplo.com");
     const { portugues } = await cicloCom(ana);
     await iniciarCronometro(db, ana, portugues, T0);
-    const { duracaoMinutos } = await pararCronometro(db, ana, depois(30 * 60));
+    const parado = (await pararCronometro(db, ana, depois(30 * 60)))!;
 
-    await registrarEstudo(db, ana, portugues, { tipo: "Teoria", duracaoMinutos }, { cronometro: true });
+    await registrarEstudo(db, ana, portugues, { tipo: "Teoria", duracaoMinutos: parado.duracaoMinutos }, { cronometro: parado, agora: depois(31 * 60) });
 
     expect(await obterCronometro(db, ana, depois(9999))).toBeNull();
     const [ciclo] = (await obterHome(db, ana)).ciclos;
@@ -211,7 +213,7 @@ describe("cronômetro: parar e registrar", () => {
     const { portugues } = await cicloCom(ana);
     await iniciarCronometro(db, ana, portugues, T0);
 
-    await expect(registrarEstudo(db, ana, portugues, { tipo: "Teoria", duracaoMinutos: 0 }, { cronometro: true })).rejects.toThrow(ValidacaoError);
+    await expect(registrarEstudo(db, ana, portugues, { tipo: "Teoria", duracaoMinutos: 0 }, { cronometro: { modo: "parar", desde: 0, ate: 60, inicio: T0.getTime() }, agora: depois(60) })).rejects.toThrow(ValidacaoError);
 
     expect(await obterCronometro(db, ana, T0)).not.toBeNull();
   });
@@ -259,7 +261,7 @@ describe("Tópico do Cronômetro", () => {
 
     const parado = await pararCronometro(db, ana, depois(25 * 60));
 
-    expect(parado).toEqual({ materiaId: portugues, topicoId: crase, duracaoMinutos: 25, passouDoLimite: false });
+    expect(parado).toEqual({ modo: "parar", materiaId: portugues, topicoId: crase, duracaoMinutos: 25, passouDoLimite: false, desde: 0, ate: 25 * 60, inicio: T0.getTime() });
   });
 
   it("recusa o início com Cronômetro existente, com a mensagem", async () => {
