@@ -2,7 +2,7 @@
 
 **Approved**: 2026-12-14 - user: "Aprovado, pode implementar"
 **Settled mid-build:** none
-**Review:** pending
+**Review:** sent at 48f09ab
 **Fix pass:** pending
 **Break the plan:** round 1 - critical: 1 - (C) a guarda só olhava o fim do trecho: dois formulários abertos em momentos diferentes gravavam o mesmo trecho duas vezes; o formulário agora leva também `desde` e o servidor exige `registrado = desde` (Must never 1, critérios 6, 7); (H) criterio 14 quebrava "Parar e descansar", que não abria o Descanso: `descansar` e `pararERegistrar` entram em shared code e o critério 14 cobre os dois; (H) arredondar cada trecho perdia até 30 s por trecho: a marca avança pelos minutos sugeridos × 60, e a sobra passa para o próximo (critério 16)
 
@@ -117,10 +117,10 @@ O Usuário registra o trecho estudado e o Pomodoro continua até a Meta.
 
 **Acceptance Criteria**
 
-1. WHILE o Usuário tem um Cronômetro (rodando ou pausado), the cartão do Cronômetro na Sidebar e no topo da Hoje SHALL mostrar o botão "Registrar e continuar"
-2. WHEN o Usuário usa "Registrar e continuar" THEN o sistema SHALL abrir "Registrar estudo" com a duração igual ao tempo estudado desde o último Registro do Cronômetro (ou desde o início), arredondado em minutos, e o Cronômetro SHALL seguir rodando enquanto o formulário está aberto
+1. WHILE o Usuário tem um Cronômetro (rodando ou pausado), the cartão do Cronômetro na Sidebar e no topo da Hoje SHALL mostrar o botão "Registrar e continuar" como em `.specs/features/registrar-e-continuar/captures/1-cartao-rodando.png` e, no celular, `.specs/features/registrar-e-continuar/captures/4-celular.png`
+2. WHEN o Usuário usa "Registrar e continuar" THEN o sistema SHALL abrir "Registrar estudo" com a duração igual ao tempo estudado desde o último Registro do Cronômetro (ou desde o início), arredondado em minutos, e o Cronômetro SHALL seguir rodando enquanto o formulário está aberto; o modal é o de `.specs/features/registrar-e-continuar/captures/2-registro-aberto.png`
    - iniciado em T0, sem registro, aberto aos 15:20 → 15 min; com um registro até 15:00, aberto aos 32:40 → 18 min
-3. WHEN o Usuário salva o Registro aberto por "Registrar e continuar" THEN o sistema SHALL gravar o Registro, manter o Cronômetro no mesmo estado (rodando ou pausado), com o mesmo tempo estudado e a mesma Meta, e mostrar o Aviso "Estudo registrado em <Matéria>. O cronômetro continua."
+3. WHEN o Usuário salva o Registro aberto por "Registrar e continuar" THEN o sistema SHALL gravar o Registro, manter o Cronômetro no mesmo estado (rodando ou pausado), com o mesmo tempo estudado e a mesma Meta, e mostrar o Aviso "Estudo registrado em <Matéria>. O cronômetro continua.", como em `.specs/features/registrar-e-continuar/captures/3-registro-salvo.png`
 4. WHILE o Cronômetro segue rodando depois de um Registro parcial, `/api/cronometro` SHALL responder `{"rodando": true}`
 5. IF o Usuário fecha o formulário aberto por "Registrar e continuar" sem salvar THEN o sistema SHALL manter o tempo não registrado para o próximo Registro
    - aberto aos 15 min, cancelado, aberto de novo aos 20 min → 20 min
@@ -180,4 +180,8 @@ None - o produto segue a seção "Registrar e continuar (validação)" do Figma.
 ## Sources
 
 - GitHub issue #52 (`GuilhermeLuan/estudo-livre`) - binding - o comportamento pedido: registrar sem parar, o Pomodoro global
-- Figma "Estudo Livre — BoardUI", seção "Registrar e continuar (validação)" (https://www.figma.com/design/ig7Pq2uPxPWjeWuCKmTuBW?node-id=46-2771), criada em 2026-12-14 a pedido do Usuário para visualizar o plano - binding depois de aprovada - cartão com o botão, registro aberto, aviso salvo, cartão grande no celular
+- Figma "Estudo Livre — BoardUI", seção "Registrar e continuar (validação)" (https://www.figma.com/design/ig7Pq2uPxPWjeWuCKmTuBW?node-id=46-2771), criada em 2026-12-14 a pedido do Usuário para visualizar o plano - binding depois de aprovada - cartão com o botão, registro aberto, aviso salvo, cartão grande no celular. Só o que diz respeito ao Cronômetro, ao modal e ao Aviso vale: o resto das telas (Ciclos, Revisões, indicadores) são dados de exemplo dos frames antigos; no frame 2 o cartão atrás do modal é o antigo, e no 4 o Cronômetro é Livre - os dois foram reaproveitados, não são o produto
+- ![1 · Pomodoro rodando](captures/1-cartao-rodando.png) - binding - cartão da Sidebar com "Registrar e continuar" (1440×960)
+- ![2 · Registro aberto](captures/2-registro-aberto.png) - binding - modal com "Tempo desde o último registro · o cronômetro continua" e Matéria escolhível (1440×960)
+- ![3 · Registro salvo](captures/3-registro-salvo.png) - binding - Aviso "…O cronômetro continua." e "15 min registrados" (1440×960)
+- ![4 · Celular](captures/4-celular.png) - binding - cartão grande da Hoje com o botão (390×844)
