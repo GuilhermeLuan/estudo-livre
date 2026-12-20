@@ -170,6 +170,19 @@ export const cronometro = pgTable("cronometro", {
   iniciadoEm: timestamp("iniciado_em", { withTimezone: true }).notNull().defaultNow(),
 });
 
+// Token de acesso ao MCP remoto (/api/mcp), um por dispositivo/cliente. Guarda só o hash SHA-256:
+// o texto puro aparece uma única vez, na criação. Revogado = revogadoEm não nulo; o histórico fica.
+export const tokenMcp = pgTable("token_mcp", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  usuarioId: text("usuario_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  nome: text("nome").notNull(),
+  prefixo: text("prefixo").notNull(),
+  hash: text("hash").notNull().unique(),
+  criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  ultimoUsoEm: timestamp("ultimo_uso_em", { withTimezone: true }),
+  revogadoEm: timestamp("revogado_em", { withTimezone: true }),
+}, (t) => [index("token_mcp_usuario").on(t.usuarioId)]);
+
 /** Preferências do Usuário; sem linha, valem os padrões (Cronômetro em modo Livre). */
 export const configuracao = pgTable("configuracao", {
   usuarioId: text("usuario_id").primaryKey().references(() => user.id, { onDelete: "cascade" }),

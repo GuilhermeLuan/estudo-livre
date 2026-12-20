@@ -6,8 +6,10 @@ import { config, proxy } from "@/proxy";
 const passaPeloProxy = (caminho: string) => config.matcher.some((m) => new RegExp(`^${m}$`).test(caminho));
 
 describe("proxy", () => {
-  it("deixa /api/cronometro passar sem cookie e segue levando /registros ao login", () => {
+  it("deixa /api/cronometro e /api/mcp passarem sem cookie e segue levando /registros ao login", () => {
     expect(passaPeloProxy("/api/cronometro")).toBe(false);
+    expect(passaPeloProxy("/api/mcp")).toBe(false);
+    expect(passaPeloProxy("/api/mcp/")).toBe(false);
     expect(passaPeloProxy("/registros")).toBe(true);
     const resposta = proxy(new NextRequest("http://localhost:3000/registros"));
     expect(resposta.headers.get("location")).toBe("http://localhost:3000/entrar");

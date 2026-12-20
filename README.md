@@ -19,6 +19,15 @@ As migrations são aplicadas na subida. O primeiro Usuário cadastrado vira Admi
 
 O Admin redefine a senha de qualquer Usuário em **Usuários**. Para o Usuário recuperar a senha por e-mail, defina `SMTP_HOST` (e, se preciso, `SMTP_PORT`, `SMTP_USUARIO`, `SMTP_SENHA`, `SMTP_REMETENTE`); sem `SMTP_HOST`, a opção "Esqueci minha senha" não aparece.
 
+## MCP (leitura e escrita)
+
+O app expõe um servidor MCP remoto em `/api/mcp` (Streamable HTTP) com ferramentas de leitura e escrita nos dados de estudo do próprio Usuário. O acesso usa um token de API por Usuário, enviado em `Authorization: Bearer <token>`; só o hash SHA-256 fica no banco.
+
+- Gere, copie e revogue tokens em **Configurações → Acesso via MCP**, ou use `node scripts/mcp-token.mjs` (veja os comandos na documentação).
+- Endpoint: `https://<sua-instancia>/api/mcp` (na instância observada, `https://estudo-livre.dosk-homelab.com.br/api/mcp`).
+- Exemplo de configuração de cliente, lista de ferramentas e regras de erro: [docs/mcp.md](docs/mcp.md).
+- O token não dá acesso a Admin, Backup nem gestão de usuários.
+
 ## Desenvolvimento
 
 ```bash

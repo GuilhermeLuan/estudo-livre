@@ -1,9 +1,11 @@
 import { RiArrowRightSLine, RiContrast2Line, RiDatabase2Line, RiUser3Line } from "@remixicon/react";
 import Link from "next/link";
 import { ConfiguracoesDoCronometro } from "@/app/configuracoes-do-cronometro";
+import { ConfiguracoesMcp } from "@/app/configuracoes-mcp";
 import { SeletorDeTema } from "@/app/tema";
 import { obterConfiguracao, obterHome } from "@/casos-de-uso";
 import { obterDb } from "@/db";
+import { listarTokensMcp } from "@/mcp/tokens";
 import { exigirUsuario } from "@/sessao";
 
 export const dynamic = "force-dynamic";
@@ -26,7 +28,19 @@ function LinhaDeAtalho({ href, icone: Icone, titulo, descricao }: { href: string
 /** As preferências da conta: Cronômetro, tema e os atalhos para Backup e, para admins, Usuários. */
 export default async function PaginaDeConfiguracoes() {
   const usuarioLogado = await exigirUsuario();
-  const [{ metaPadraoMinutos, descansoPadraoMinutos }, { usuario }] = await Promise.all([obterConfiguracao(obterDb(), usuarioLogado), obterHome(obterDb(), usuarioLogado)]);
+  const [{ metaPadraoMinutos, descansoPadraoMinutos }, { usuario }, tokens] = await Promise.all([
+    obterConfiguracao(obterDb(), usuarioLogado),
+    obterHome(obterDb(), usuarioLogado),
+    listarTokensMcp(obterDb(), usuarioLogado),
+  ]);
+  const tokensNaTela = tokens.map((t) => ({
+    id: t.id,
+    nome: t.nome,
+    prefixo: t.prefixo,
+    criadoEm: t.criadoEm.toISOString(),
+    ultimoUsoEm: t.ultimoUsoEm?.toISOString() ?? null,
+    revogadoEm: t.revogadoEm?.toISOString() ?? null,
+  }));
   return (
     <section aria-labelledby="h-configuracoes" className="grid gap-5">
       <div className="grid gap-1">
@@ -36,6 +50,7 @@ export default async function PaginaDeConfiguracoes() {
         <p className="text-body-regular text-text-secondary">Preferências da sua conta</p>
       </div>
       <ConfiguracoesDoCronometro metaPadrao={metaPadraoMinutos} descansoPadrao={descansoPadraoMinutos} />
+      <ConfiguracoesMcp tokens={tokensNaTela} />
       <section aria-labelledby="h-tema" className={CARTAO}>
         <div className="grid gap-1">
           <h2 id="h-tema" className="flex items-center gap-2 text-title-3-medium text-text-primary">
