@@ -30,8 +30,12 @@ export async function salvarMetaPadrao(db: Db, usuario: Usuario, metaPadraoMinut
     .onConflictDoUpdate({ target: configuracao.usuarioId, set: { metaPadraoMinutos } });
 }
 
-export async function salvarDescansoPadrao(db: Db, usuario: Usuario, descansoPadraoMinutos: number): Promise<void> {
+export function validarDescanso(descansoPadraoMinutos: number): void {
   if (!(DESCANSOS as readonly number[]).includes(descansoPadraoMinutos)) throw new ValidacaoError("O descanso dura de 5 a 10 minutos.");
+}
+
+export async function salvarDescansoPadrao(db: Db, usuario: Usuario, descansoPadraoMinutos: number): Promise<void> {
+  validarDescanso(descansoPadraoMinutos);
   await db
     .insert(configuracao)
     .values({ usuarioId: usuario.id, descansoPadraoMinutos })
