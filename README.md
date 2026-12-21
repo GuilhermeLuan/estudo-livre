@@ -15,7 +15,7 @@ openssl rand -base64 32   # cole o resultado em BETTER_AUTH_SECRET no .env
 docker compose up -d --build
 ```
 
-Acesse `http://localhost:3000` (ou a porta definida em `PORTA`), crie o primeiro Usuário em **Cadastrar** e pronto.
+Acesse `http://localhost:3000` (ou a porta definida em `PORTA`), clique em **Criar conta** e cadastre o primeiro Usuário.
 
 ### Variáveis de ambiente (`.env`)
 
@@ -26,7 +26,7 @@ O Compose lê o `.env` para preencher os valores abaixo e repassa ao container s
 | `BETTER_AUTH_SECRET` | obrigatória | Segredo do Better Auth. O Compose recusa subir sem ela; gere com `openssl rand -base64 32`. |
 | `BETTER_AUTH_URL` | `http://localhost:3000` | Endereço público da instância, o mesmo que o navegador abre. Com domínio e HTTPS, use `https://estudo.seudominio.com`. |
 | `CADASTRO_ABERTO` | `true` | `false` fecha o cadastro. O primeiro Usuário vira Admin e ainda pode se cadastrar. |
-| `PORTA` | `3000` | Porta publicada na máquina que aponta para a porta 3000 do container. |
+| `PORTA` | `3000` | Porta publicada na máquina que aponta para a porta 3000 do container. Aceita um número (`3000`) ou um endereço:porta (`127.0.0.1:3000`). |
 | `SMTP_HOST` | vazio | Servidor SMTP. Sem ele, não há recuperação de senha por e-mail. |
 | `SMTP_PORT` | `587` | Porta do SMTP; a 465 usa conexão segura. |
 | `SMTP_USUARIO` | vazio | Usuário do SMTP, se o servidor exigir autenticação. |
@@ -51,7 +51,7 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
 
 As migrations rodam sozinhas na subida do container (`node scripts/migrar.mjs` antes do `next start`).
 
-**HTTPS e proxy reverso:** o container serve HTTP na porta 3000. Em produção, coloque um proxy reverso com HTTPS na frente (Caddy, Nginx, Traefik) e deixe o Compose publicar a porta apenas na rede interna ou proteja com firewall. Ajuste `BETTER_AUTH_URL` para a URL pública com `https://`. O MCP exige HTTPS em produção, porque o token viaja no cabeçalho a cada requisição.
+**HTTPS e proxy reverso:** o container serve HTTP na porta 3000 e o Compose publica `${PORTA:-3000}:3000` em todas as interfaces da máquina por padrão. Em produção, coloque um proxy reverso com HTTPS na frente (Caddy, Nginx, Traefik). Para limitar a porta ao próprio host, defina `PORTA=127.0.0.1:3000` no `.env` (funciona na interpolação do Compose) ou use firewall. Se o proxy rodar em outro container, o `127.0.0.1` do host não o alcança: aí o proxy precisa chegar ao app pela rede do Docker (ou use firewall). Ajuste `BETTER_AUTH_URL` para a URL pública com `https://`. O MCP exige HTTPS em produção, porque o token viaja no cabeçalho a cada requisição.
 
 Para atualizar:
 
@@ -64,7 +64,7 @@ As migrations pendentes são aplicadas no start do container novo.
 
 ## Backup
 
-**Por Usuário, na tela Backup:** **Exportar backup** baixa um JSON com os Ciclos (ativos e arquivados), Matérias, Etapas, Tópicos, Registros de estudo, Voltas, Cartões de revisão e log de revisão. **Importar** substitui todos os Ciclos daquele Usuário pelos do arquivo; a importação é recusada com o Cronômetro rodando e o arquivo tem limite de 50 MB. O arquivo não inclui conta (e-mail, senha, Admin, sessões), Cronômetro nem os Sites bloqueados da extensão.
+**Por Usuário, na tela Backup:** **Exportar backup** baixa um JSON com os Ciclos (ativos e arquivados), Matérias, Etapas, Tópicos, Registros de estudo, Voltas, Cartões de revisão e log de revisão. **Importar** substitui todos os Ciclos daquele Usuário pelos do arquivo; a importação é recusada com o Cronômetro aberto (rodando ou pausado), então pare ou descarte antes de importar. O arquivo tem limite de 50 MB e não inclui dados da conta (e-mail, nome, senha, Admin, sessões) nem o Cronômetro.
 
 **Instância inteira, pelo Postgres:** os dados ficam no volume nomeado `dados` (o Docker prefixa com o nome do projeto). Para gerar um dump pelo container `db`:
 
