@@ -4,7 +4,7 @@ O Estudo Livre tem um servidor **MCP remoto** embutido no próprio Next.js, em `
 
 | Item | Valor |
 | --- | --- |
-| Endpoint | `https://<sua-instancia>/api/mcp` (na instância observada: `https://estudo-livre.dosk-homelab.com.br/api/mcp`) |
+| Endpoint | `https://<sua-instancia>/api/mcp` |
 | Transporte | Streamable HTTP, sem sessão (cada requisição é independente); respostas em JSON ou stream SSE conforme a revisão do protocolo/cliente |
 | Protocolo | Serve clientes da revisão 2026-07-28 e também os da linha 2025 (`initialize` legado, sem sessão) |
 | Autenticação | Cabeçalho `Authorization: Bearer el_mcp_...`; token por Usuário |
@@ -46,7 +46,7 @@ No OpenBot, abra **Configurações → Conectores e servidores MCP**, clique em 
 | --- | --- |
 | Nome | `estudo-livre` |
 | Transporte | `URL (HTTP)` |
-| URL do servidor | `https://estudo-livre.dosk-homelab.com.br/api/mcp` |
+| URL do servidor | `https://<sua-instancia>/api/mcp` |
 | Cabeçalho 1 | nome `Authorization`, valor `Bearer el_mcp_COLE_SEU_TOKEN` (use **Adicionar cabeçalho**) |
 
 Clique em **Testar conexão** para confirmar que o OpenBot conecta e enxerga as 37 ferramentas e depois em **Adicionar**. O OpenBot envia o cabeçalho `Authorization` em cada requisição, pelo transporte Streamable HTTP sem sessão; funciona nas revisões modernas do protocolo e na linha legada 2025.
@@ -60,7 +60,7 @@ O formato varia conforme o cliente. Este é um exemplo genérico para clientes q
   "mcpServers": {
     "estudo-livre": {
       "type": "http",
-      "url": "https://estudo-livre.dosk-homelab.com.br/api/mcp",
+      "url": "https://<sua-instancia>/api/mcp",
       "headers": {
         "Authorization": "Bearer el_mcp_COLE_SEU_TOKEN"
       }
@@ -72,7 +72,7 @@ O formato varia conforme o cliente. Este é um exemplo genérico para clientes q
 Teste rápido com `curl` (lista as ferramentas):
 
 ```bash
-curl -s https://estudo-livre.dosk-homelab.com.br/api/mcp \
+curl -s https://<sua-instancia>/api/mcp \
   -H "Authorization: Bearer $ESTUDO_LIVRE_TOKEN" \
   -H "Content-Type: application/json" \
   -H "Accept: application/json, text/event-stream" \
