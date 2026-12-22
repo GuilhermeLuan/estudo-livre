@@ -19,7 +19,7 @@
     "@dnd-kit/utilities": "^3.2.2",
     "@modelcontextprotocol/server": "2.6.0",
     "@remixicon/react": "^4.9.0",
-    "better-auth": "^1.7.7",
+    "better-auth": "^1.7.16",
     "drizzle-orm": "^0.45.3",
     "next": "^16.3.8",
     "nodemailer": "^10.0.13",
