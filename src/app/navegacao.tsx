@@ -46,6 +46,13 @@ const iniciais = (nome: string) =>
 
 const ativoEm = (caminho: string, href: string) => caminho === href || (href !== "/" && caminho.startsWith(`${href}/`));
 
+/**
+ * Recolher e expandir: a largura e o recuo do `<main>` andam juntos, com a mesma curva. Os ícones já ficam alinhados
+ * à esquerda e só andam os poucos pixels até o centro da faixa; os nomes esmaecem, sem sair do lugar nem do leitor de tela.
+ */
+const DESLIZE = "motion-safe:duration-200 motion-safe:ease-[cubic-bezier(0.77,0,0.175,1)]";
+const NOME = "transition-opacity duration-200 ease-out group-data-recolhida/sidebar:opacity-0 group-data-recolhida/sidebar:duration-100";
+
 /** O item da Sidebar: selecionado, ganha o gradiente do botão primário e `aria-current="page"`. */
 function ItemDeNavegacao({ href, selecionado, icone: Icone, contador, titulo, children }: { href: string; selecionado: boolean; icone: typeof RiHome5Line; contador?: number; titulo?: string; children: ReactNode }) {
   return (
@@ -54,12 +61,12 @@ function ItemDeNavegacao({ href, selecionado, icone: Icone, contador, titulo, ch
       aria-current={selecionado ? "page" : undefined}
       title={titulo ?? (typeof children === "string" ? children : undefined)}
       className={cx(
-        "button-press-motion relative flex h-9 items-center gap-2 rounded-xl px-2 text-body-medium group-data-recolhida/sidebar:justify-center outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring",
+        "button-press-motion relative flex h-9 items-center gap-2 rounded-xl px-2 text-body-medium outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring",
         selecionado ? "bg-button-primary text-text-white shadow-xs" : "text-text-secondary hover:bg-background-secondary-hover",
       )}
     >
-      <Icone className="size-5 shrink-0" aria-hidden />
-      <span className="min-w-0 flex-1 truncate group-data-recolhida/sidebar:sr-only">{children}</span>
+      <Icone className={cx("size-5 shrink-0 motion-safe:transition-transform group-data-recolhida/sidebar:translate-x-[5px]", DESLIZE)} aria-hidden />
+      <span className={cx("min-w-0 flex-1 truncate", NOME)}>{children}</span>
       {!!contador && <Counter color={selecionado ? "primary" : "neutral"} className="group-data-recolhida/sidebar:absolute group-data-recolhida/sidebar:-end-1 group-data-recolhida/sidebar:-top-1">{contador}</Counter>}
     </Link>
   );
@@ -69,14 +76,14 @@ function ItemDeNavegacao({ href, selecionado, icone: Icone, contador, titulo, ch
 function CartaoDoUsuario({ usuario }: Pick<DadosDoMenu, "usuario">) {
   return (
     <Dropdown>
-      <DropdownTrigger className="flex w-full items-center gap-2 rounded-xl bg-background-secondary-hover p-2 text-start group-data-recolhida/sidebar:justify-center group-data-recolhida/sidebar:bg-transparent group-data-recolhida/sidebar:p-0" aria-label="Conta">
+      <DropdownTrigger className="flex w-full items-center gap-2 overflow-hidden rounded-xl bg-background-secondary-hover p-2 text-start transition-colors duration-200 group-data-recolhida/sidebar:bg-transparent" aria-label="Conta">
         <Avatar size="md" color="blue" initials={iniciais(usuario.nome)} />
-        <span className="grid min-w-0 flex-1 group-data-recolhida/sidebar:hidden">
+        <span className={cx("grid min-w-0 flex-1", NOME)}>
           <span className="truncate text-body-medium text-text-primary">{usuario.nome}</span>
           <span className="truncate text-caption-1-regular text-text-secondary">{usuario.email}</span>
         </span>
         {usuario.admin && (
-          <Chip variant="caption" color="blue" className="group-data-recolhida/sidebar:hidden">
+          <Chip variant="caption" color="blue" className={cx("shrink-0", NOME)}>
             Admin
           </Chip>
         )}
@@ -109,14 +116,15 @@ export function Sidebar({ usuario, ciclos, arquivados, revisoes, recolhidaInicia
       aria-label="Navegação"
       data-recolhida={recolhida || undefined}
       className={cx(
-        "peer group/sidebar fixed top-3 bottom-3 left-3 z-30 hidden flex-col gap-1 overflow-x-hidden overflow-y-auto rounded-3xl border border-separator-border bg-background-secondary-default p-3 lg:flex",
+        "peer group/sidebar fixed top-3 bottom-3 left-3 z-30 hidden flex-col gap-1 overflow-x-hidden overflow-y-auto rounded-3xl border border-separator-border bg-background-secondary-default p-3 motion-safe:transition-[width] lg:flex",
+        DESLIZE,
         recolhida ? "w-[72px]" : "w-[260px]",
       )}
     >
-      <div className={cx("mb-2 flex shrink-0 items-center gap-2", recolhida && "flex-col")}>
-        <Link href="/" title="Estudo Livre" className="flex min-w-0 flex-1 items-center gap-2 rounded-xl px-1 py-1.5 text-headline-medium text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring">
-          <IconeDaMarca className="size-8 shrink-0 rounded-lg" />
-          <span className={cx("truncate", recolhida && "sr-only")}>Estudo Livre</span>
+      <div className={cx("relative mb-2 shrink-0 motion-safe:transition-[height]", DESLIZE, recolhida ? "h-[88px]" : "h-12")}>
+        <Link href="/" title="Estudo Livre" className="flex h-12 items-center gap-2 rounded-xl px-1 text-headline-medium text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring">
+          <IconeDaMarca className={cx("size-8 shrink-0 rounded-lg motion-safe:transition-transform group-data-recolhida/sidebar:translate-x-px", DESLIZE)} />
+          <span className={cx("truncate", NOME)}>Estudo Livre</span>
         </Link>
         <button
           type="button"
@@ -124,7 +132,11 @@ export function Sidebar({ usuario, ciclos, arquivados, revisoes, recolhidaInicia
           aria-expanded={!recolhida}
           aria-label={recolhida ? "Expandir menu" : "Recolher menu"}
           title={recolhida ? "Expandir menu" : "Recolher menu"}
-          className="grid size-8 shrink-0 place-items-center rounded-lg text-foreground-icon-secondary outline-none hover:bg-background-secondary-hover hover:text-foreground-icon-primary focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+          className={cx(
+            "absolute end-0 top-2 grid size-8 place-items-center rounded-lg text-foreground-icon-secondary outline-none hover:bg-background-secondary-hover hover:text-foreground-icon-primary focus-visible:ring-2 focus-visible:ring-border-focus-ring motion-safe:transition-transform",
+            DESLIZE,
+            recolhida && "-translate-x-[7px] translate-y-12",
+          )}
         >
           <IconeDoBotao className="size-5" aria-hidden />
         </button>
@@ -148,9 +160,9 @@ export function Sidebar({ usuario, ciclos, arquivados, revisoes, recolhidaInicia
             </ItemDeNavegacao>
           </nav>
           <nav aria-label="Ciclos" className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-1">
-            <div className={cx("flex items-center justify-between px-2 text-body-regular text-text-tertiary", recolhida && "justify-center border-t border-separator-border px-0 pt-3")}>
-              <span className={cx(recolhida && "sr-only")}>Ciclos</span>
-              <Link href="/ciclos/novo" aria-label="Novo ciclo" title="Novo ciclo" className="grid size-6 place-items-center rounded-md hover:bg-background-secondary-hover">
+            <div className={cx("flex items-center justify-between border-t px-2 text-body-regular text-text-tertiary motion-safe:transition-[padding,border-color]", DESLIZE, recolhida ? "border-separator-border pt-3" : "-mt-px border-transparent")}>
+              <span className={cx("min-w-0 truncate", NOME)}>Ciclos</span>
+              <Link href="/ciclos/novo" aria-label="Novo ciclo" title="Novo ciclo" className={cx("grid size-6 shrink-0 place-items-center rounded-md hover:bg-background-secondary-hover motion-safe:transition-transform group-data-recolhida/sidebar:-translate-x-[3px]", DESLIZE)}>
                 <RiAddLine className="size-4" aria-hidden />
               </Link>
             </div>
@@ -167,7 +179,10 @@ export function Sidebar({ usuario, ciclos, arquivados, revisoes, recolhidaInicia
         <ScrollFade progress={rolagem.progress} surfaceClassName="from-background-secondary-default" />
       </div>
       <div className="grid shrink-0 gap-2 pt-3">
-        <CartaoDoCronometro variante={recolhida ? "mini" : "cartao"} />
+        {/* A largura mínima (a da Sidebar aberta, menos uma barra de rolagem) evita que o cartão se esprema enquanto ela abre. */}
+        <div className={cx("empty:hidden", !recolhida && "min-w-[217px]!")}>
+          <CartaoDoCronometro variante={recolhida ? "mini" : "cartao"} />
+        </div>
         <nav aria-label="Conta" className="grid grid-cols-[minmax(0,1fr)] gap-1">
           <ItemDeNavegacao href="/configuracoes" selecionado={["/configuracoes", "/backup", "/usuarios"].some((h) => ativoEm(caminho, h))} icone={RiSettings4Line}>
             Configurações
