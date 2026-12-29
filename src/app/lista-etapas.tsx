@@ -19,11 +19,12 @@ import { Dropdown, DropdownDivider, DropdownItem, DropdownPopover, DropdownTrigg
 import { AlertDialog, Modal, ModalHeader } from "@/components/base/modal/modal";
 import type { MateriaCopiavel } from "@/casos-de-uso";
 import { ProgressTrack } from "@/components/base/progress/progress";
+import { concluida } from "@/dominio";
 import { cx } from "@/utils/cx";
 import { excluirEtapa, moverEtapa, salvarEtapa } from "./acoes-ciclos";
 import { Aviso } from "./aviso";
 import { FormularioNome } from "./formulario-ciclo";
-import { situacaoDaEtapa, tempoHM } from "./formato";
+import { faltaDaEtapa, situacaoDaEtapa, tempoHM } from "./formato";
 import { AdicionarEtapa } from "./dialogos-do-ciclo";
 import { useCronometro } from "./cronometro";
 import { type Fase, useListaAnimada } from "./lista-animada";
@@ -71,7 +72,7 @@ function Linha({ etapa, posicao, proxima, somenteLeitura, fase, aoEditar, aoRemo
         fase === "saindo" && "animate-item-saindo",
       )}
     >
-      <div className="grid grid-cols-[auto_28px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-3 py-3 @max-4xl:grid-rows-[auto_auto] @4xl:grid-cols-[auto_28px_minmax(0,1fr)_64px_minmax(120px,200px)_44px_112px_auto]">
+      <div className="grid grid-cols-[auto_28px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-3 py-3 @max-4xl:grid-rows-[auto_auto] @4xl:grid-cols-[auto_28px_minmax(0,1fr)_64px_minmax(120px,200px)_44px_64px_112px_auto]">
       {somenteLeitura ? <span className="size-7" /> : <button
         ref={setActivatorNodeRef}
         type="button"
@@ -85,8 +86,15 @@ function Linha({ etapa, posicao, proxima, somenteLeitura, fase, aoEditar, aoRemo
       <span className="grid size-6 place-items-center rounded-md bg-background-secondary-default text-caption-1-medium text-text-secondary">{posicao}</span>
       <span className="min-w-0 truncate text-body-medium text-text-primary">{etapa.nome}</span>
       <span className="text-body-regular text-text-secondary tabular-nums @max-4xl:hidden">{tempoHM(etapa.cargaMinutos)}</span>
-      <ProgressTrack percentage={percentual} size="sm" className={cx(percentual === 100 ? "text-chart-2" : "text-accent-500", "@max-4xl:col-start-3 @max-4xl:row-start-2")} />
-      <span className="text-body-regular text-text-secondary tabular-nums @max-4xl:hidden">{percentual}%</span>
+      {/* Na linha estreita, a barra e o tempo que falta dividem a segunda linha; `h-1` mantém a altura que ela tem só com a barra. */}
+      <div className="contents @max-4xl:col-start-3 @max-4xl:row-start-2 @max-4xl:flex @max-4xl:h-1 @max-4xl:items-center @max-4xl:gap-3">
+        <ProgressTrack percentage={percentual} size="sm" className={cx(percentual === 100 ? "text-chart-2" : "text-accent-500", "@max-4xl:flex-1")} />
+        <span className="text-body-regular text-text-secondary tabular-nums @max-4xl:hidden">{percentual}%</span>
+        <span className="text-body-regular whitespace-nowrap text-text-secondary tabular-nums @max-4xl:text-caption-1-regular">
+          {!concluida(etapa) && <span className="@4xl:sr-only">Faltam </span>}
+          {faltaDaEtapa(etapa)}
+        </span>
+      </div>
       <Chip variant="caption" color={corDaSituacao(situacao)} className={cx("justify-self-start @max-4xl:hidden", acabouDeConcluir && "animate-concluir")}>
         {situacao}
       </Chip>
@@ -149,13 +157,14 @@ export function ListaEtapas({ cicloId, etapas, proximaId, somenteLeitura = false
 
   return (
     <div className="@container overflow-hidden rounded-3xl border border-border-table bg-background-primary-default">
-      <div className="grid grid-cols-[auto_28px_minmax(0,1fr)_64px_minmax(120px,200px)_44px_112px_auto] gap-x-3 border-b border-border-table px-3 py-2.5 text-caption-1-regular text-text-secondary @max-4xl:hidden" aria-hidden>
+      <div className="grid grid-cols-[auto_28px_minmax(0,1fr)_64px_minmax(120px,200px)_44px_64px_112px_auto] gap-x-3 border-b border-border-table px-3 py-2.5 text-caption-1-regular text-text-secondary @max-4xl:hidden" aria-hidden>
         <span className="w-7" />
         <span>#</span>
         <span>Matéria</span>
         <span>Carga</span>
         <span>Progresso na volta</span>
         <span />
+        <span>Faltam</span>
         <span>Situação</span>
         <span className="w-8" />
       </div>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { avisoDaImportacao, avisoDaVoltaConcluida, dataDaVolta, descricaoDaVolta, duracaoDaVolta, rotuloDaDiferenca, rotuloDaVariacao, situacaoDaEtapa, textoDaProximaRevisao, vencimentoDaRevisao } from "@/app/formato";
+import { avisoDaImportacao, avisoDaVoltaConcluida, dataDaVolta, descricaoDaVolta, duracaoDaVolta, faltaDaEtapa, rotuloDaDiferenca, rotuloDaVariacao, situacaoDaEtapa, textoDaProximaRevisao, vencimentoDaRevisao } from "@/app/formato";
 import { conteudoDoRegistro, lerFormularioDeRegistro } from "@/app/campos-do-registro";
 import { percentualDeAcerto, variacaoPercentual } from "@/dominio";
 
@@ -45,6 +45,14 @@ describe("Volta e Situação da Etapa", () => {
     expect(situacaoDaEtapa(e(20), { proxima: true, extraMinutos: 0 })).toBe("Próxima etapa");
     expect(situacaoDaEtapa(e(20), { proxima: false, extraMinutos: 0 })).toBe("Em andamento");
     expect(situacaoDaEtapa(e(0), { proxima: false, extraMinutos: 0 })).toBe("Não iniciada");
+  });
+
+  it("o tempo que falta na Etapa; concluída, um traço", () => {
+    const e = (feitoMinutos: number) => ({ cargaMinutos: 120, feitoMinutos });
+    expect(faltaDaEtapa(e(99))).toBe("0h21");
+    expect(faltaDaEtapa(e(0))).toBe("2h00");
+    expect(faltaDaEtapa(e(119))).toBe("0h01"); // arredonda para 99%, ainda não concluiu
+    expect(faltaDaEtapa(e(120))).toBe("—");
   });
 });
 
