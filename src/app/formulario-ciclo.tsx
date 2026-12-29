@@ -1,12 +1,16 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/base/buttons/button";
 import { Input } from "@/components/base/input/input";
 import { ModalBody, ModalFooter, useModalClose } from "@/components/base/modal/modal";
 import { Select, SelectItem } from "@/components/base/select/select";
 import type { MateriaCopiavel } from "@/casos-de-uso";
 import type { EstadoCiclo } from "./acoes-ciclos";
+
+/** O campo a que a recusa do servidor se refere, pelo texto dela; as outras (Ciclo arquivado, item sumido) valem para o formulário todo. */
+export const campoDoErro = (erro?: string) =>
+  !erro ? undefined : erro.startsWith("A carga horária") ? "horas" : /^(Informe o nome|O nome d|Já existe um tópico|Este ciclo já tem a matéria)/.test(erro) ? "nome" : undefined;
 
 const NOVA = "nova";
 const rotuloDaCopia = (m: MateriaCopiavel) => `${m.nome} · ${m.cicloNome}${m.arquivado ? " (arquivado)" : ""}`;
@@ -33,6 +37,13 @@ export function FormularioNome({ acao, botao, nome, horas, comCarga, rotuloNome,
   const [origemId, setOrigemId] = useState(NOVA);
   const [inicial, setInicial] = useState({ nome, horas, chave: 0 });
   const copia = copiaveis.find((m) => m.id === origemId);
+  const formulario = useRef<HTMLFormElement>(null);
+  const campo = campoDoErro(erro);
+  const erroDe = (nomeDoCampo: string) => (campo === nomeDoCampo ? { isInvalid: true, errorMessage: erro } : {});
+  // O foco leva o leitor de tela à mensagem, que descreve o campo.
+  useEffect(() => {
+    if (campo) formulario.current?.querySelector<HTMLInputElement>(`[name="${campo}"]`)?.focus();
+  }, [campo, erro]);
 
   function escolher(chave: string) {
     setOrigemId(chave);
@@ -65,11 +76,11 @@ export function FormularioNome({ acao, botao, nome, horas, comCarga, rotuloNome,
           ))}
         </Select>
       )}
-      <Input key={`n${inicial.chave}`} label={rotuloNome} name="nome" defaultValue={inicial.nome} isRequired maxLength={120} />
+      <Input key={`n${inicial.chave}`} label={rotuloNome} name="nome" defaultValue={inicial.nome} isRequired maxLength={120} {...erroDe("nome")} />
       {comCarga && (
-        <Input key={`h${inicial.chave}`} label="Carga horária (h)" name="horas" inputMode="decimal" defaultValue={inicial.horas === undefined ? undefined : String(inicial.horas).replace(".", ",")} isRequired />
+        <Input key={`h${inicial.chave}`} label="Carga horária (h)" name="horas" inputMode="decimal" defaultValue={inicial.horas === undefined ? undefined : String(inicial.horas).replace(".", ",")} isRequired {...erroDe("horas")} />
       )}
-      {erro && (
+      {erro && !campo && (
         <p role="alert" className="text-body-regular text-text-error-primary">
           {erro}
         </p>
@@ -78,7 +89,7 @@ export function FormularioNome({ acao, botao, nome, horas, comCarga, rotuloNome,
   );
 
   return emModal ? (
-    <form onSubmit={enviar} className="flex min-h-0 flex-col gap-4">
+    <form ref={formulario} onSubmit={enviar} onChange={() => setErro(undefined)} className="flex min-h-0 flex-col gap-4">
       <ModalBody className="grid gap-4 py-2">{campos}</ModalBody>
       <ModalFooter>
         <Button type="button" variant="secondary" onClick={fechar}>
@@ -90,7 +101,7 @@ export function FormularioNome({ acao, botao, nome, horas, comCarga, rotuloNome,
       </ModalFooter>
     </form>
   ) : (
-    <form onSubmit={enviar} className="grid gap-4">
+    <form ref={formulario} onSubmit={enviar} onChange={() => setErro(undefined)} className="grid gap-4">
       {campos}
       <div>
         <Button type="submit" disabled={enviando}>

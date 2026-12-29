@@ -1,7 +1,7 @@
 "use client";
 
 import { RiAddLine, RiFileUploadLine } from "@remixicon/react";
-import { useState, useTransition } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 import { Button } from "@/components/base/buttons/button";
 import { LinkButton } from "@/components/base/buttons/link-button";
 import { Checkbox } from "@/components/base/checkbox/checkbox";
@@ -61,10 +61,13 @@ export function ListaDeTopicos({ materiaId, topicos, somenteLeitura = false }: {
   const [aviso, setAviso] = useState<string>();
   const [erro, setErro] = useState<string>();
   const [, iniciar] = useTransition();
+  // A caixa muda no clique; se o servidor recusar, a transição termina e ela volta ao que veio em `topicos`.
+  const [visiveis, marcarNaTela] = useOptimistic(topicos, (atuais, mudanca: { id: string; estudado: boolean }) => atuais.map((t) => (t.id === mudanca.id ? { ...t, ...mudanca } : t)));
 
   function marcar(topico: TopicoItem, estudado: boolean) {
     setErro(undefined);
     iniciar(async () => {
+      marcarNaTela({ id: topico.id, estudado });
       const estado: EstadoTopico = await marcarTopicoEstudado(topico.id, estudado);
       if (estado.erro) setErro(estado.erro);
     });
@@ -88,7 +91,7 @@ export function ListaDeTopicos({ materiaId, topicos, somenteLeitura = false }: {
         <p className="rounded-3xl border border-border-button-default px-4 py-8 text-center text-body-regular text-text-secondary">Nenhum tópico ainda</p>
       ) : (
         <ul className="divide-y divide-separator-border rounded-3xl border border-border-button-default">
-          {topicos.map((t) => (
+          {visiveis.map((t) => (
             <li key={t.id} className="flex items-center gap-3 px-4 py-3">
               <Checkbox isDisabled={somenteLeitura} isSelected={t.estudado} onChange={(marcado) => marcar(t, marcado)} aria-label={`Estudado: ${t.nome}`} className="shrink-0" />
               <div className="grid min-w-0 flex-1">
@@ -97,10 +100,10 @@ export function ListaDeTopicos({ materiaId, topicos, somenteLeitura = false }: {
               </div>
               {!somenteLeitura && (
                 <>
-                  <LinkButton size="small" onClick={() => setEditando(t)} aria-label={`Renomear ${t.nome}`}>
+                  <LinkButton size="small" className="min-h-9" onClick={() => setEditando(t)} aria-label={`Renomear ${t.nome}`}>
                     Renomear
                   </LinkButton>
-                  <LinkButton size="small" onClick={() => setExcluindo(t)} aria-label={`Excluir ${t.nome}`}>
+                  <LinkButton size="small" className="min-h-9" onClick={() => setExcluindo(t)} aria-label={`Excluir ${t.nome}`}>
                     Excluir
                   </LinkButton>
                 </>

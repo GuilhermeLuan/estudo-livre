@@ -8,7 +8,7 @@ import { Button, buttonStyles } from "@/components/base/buttons/button";
 import { Dropdown, DropdownDivider, DropdownGroup, DropdownItem, DropdownPopover, DropdownTrigger } from "@/components/base/dropdown/dropdown";
 import { METAS_DO_POMODORO } from "@/dominio";
 import { cx } from "@/utils/cx";
-import { type MateriaParaIniciar, nomeDoModo, useCronometro } from "./cronometro";
+import { CRONOMETRO_EXISTENTE, type MateriaParaIniciar, nomeDoModo, useCronometro } from "./cronometro";
 
 const MODOS: (number | null)[] = [null, ...METAS_DO_POMODORO];
 
@@ -27,7 +27,9 @@ type Props = {
  * Livre ou Pomodoro só desta vez e leva a "Mudar o padrão".
  */
 export function BotaoIniciar({ materia, variant = "primary", children, icone = RiPlayFill, className, "aria-label": ariaLabel }: Props) {
-  const { iniciar, pendente, metaPadrao } = useCronometro();
+  const { ativo, iniciar, pendente, metaPadrao } = useCronometro();
+  // aria-disabled, e não disabled: depois de iniciar, o foco do teclado continua no botão.
+  const bloqueado = pendente || !!ativo;
   const [aberto, setAberto] = useState(false);
   const router = useRouter();
   const escolher = (meta: number | null) => {
@@ -36,14 +38,14 @@ export function BotaoIniciar({ materia, variant = "primary", children, icone = R
   };
   return (
     <div className={cx("inline-flex gap-0.5", className)}>
-      <Button variant={variant} leadingIcon={icone} disabled={pendente} aria-label={ariaLabel} onClick={() => iniciar(materia)}>
+      <Button variant={variant} leadingIcon={icone} aria-disabled={bloqueado || undefined} title={ativo ? CRONOMETRO_EXISTENTE : undefined} aria-label={ariaLabel} onClick={() => !bloqueado && iniciar(materia)}>
         {children}
       </Button>
-      <Dropdown isOpen={aberto} onOpenChange={setAberto}>
+      <Dropdown isOpen={aberto} onOpenChange={(abrir) => setAberto(abrir && !bloqueado)}>
         <DropdownTrigger
-          isDisabled={pendente}
+          aria-disabled={bloqueado || undefined}
           aria-label={`Escolher o modo para iniciar ${materia.nome}`}
-          className={cx(buttonStyles.base, buttonStyles.size.medium, buttonStyles.variant[variant], "w-7 px-0 disabled:opacity-50")}
+          className={cx(buttonStyles.base, buttonStyles.size.medium, buttonStyles.variant[variant], "w-7 px-0 aria-disabled:opacity-50")}
         >
           <RiArrowDownSLine className={buttonStyles.icon.medium} aria-hidden />
         </DropdownTrigger>

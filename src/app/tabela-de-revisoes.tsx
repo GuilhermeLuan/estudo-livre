@@ -6,25 +6,29 @@ import type { ListaDeRevisoes, RevisaoDaLista } from "@/casos-de-uso";
 import { Counter } from "@/components/base/badges/counter";
 import { Button } from "@/components/base/buttons/button";
 import { Table, TableBody, TableCell, TableColumn, TableHeader, TableRow } from "@/components/base/table/table";
-import { useCronometro } from "./cronometro";
+import { CRONOMETRO_EXISTENTE, useCronometro } from "./cronometro";
 import { ChipDeNota, ChipDeVencimento } from "./revisoes-comuns";
 
 const acertoDe = (r: RevisaoDaLista) => (r.acerto === null ? <span className="text-text-tertiary">—</span> : `${r.acerto}%`);
 
 /** "Registrar" e, só nas vencidas, o ▶ que inicia o Cronômetro no Tópico (AD-030). */
 function Acoes({ r, vencida }: { r: RevisaoDaLista; vencida: boolean }) {
-  const { abrirRegistro, iniciar, pendente } = useCronometro();
+  const { abrirRegistro, ativo, iniciar, pendente } = useCronometro();
+  const bloqueado = pendente || !!ativo;
   return (
     <div className="flex items-center justify-end gap-2">
       <Button variant={vencida ? "ghost" : "secondary"} leadingIcon={RiAddLine} aria-label={`Registrar ${r.topico}`} onClick={() => abrirRegistro(r.materiaId, r.topicoId)}>
         Registrar
       </Button>
       {vencida && (
-        <Button variant="secondary" iconOnly leadingIcon={RiPlayFill} disabled={pendente} aria-label={`Iniciar cronômetro em ${r.topico}`} onClick={() => iniciar({ materiaId: r.materiaId, nome: r.materia, topicoId: r.topicoId })} />
+        <Button variant="secondary" iconOnly leadingIcon={RiPlayFill} aria-disabled={bloqueado || undefined} title={ativo ? CRONOMETRO_EXISTENTE : undefined} aria-label={`Iniciar cronômetro em ${r.topico}`} onClick={() => !bloqueado && iniciar({ materiaId: r.materiaId, nome: r.materia, topicoId: r.topicoId })} />
       )}
     </div>
   );
 }
+
+/** Nome comprido numa célula: a faixa que encolhe até zero deixa a coluna ceder espaço às de tamanho fixo. */
+const COLUNA_FLEXIVEL = "grid min-w-32 max-w-56 grid-cols-[minmax(0,1fr)]";
 
 function Secao({ titulo, total, children }: { titulo: string; total: number; children: ReactNode }) {
   return (
@@ -72,12 +76,26 @@ export function TabelaDeRevisoes({ lista }: { lista: ListaDeRevisoes }) {
   const linha = (r: RevisaoDaLista, vencida: boolean) => (
     <TableRow key={r.topicoId}>
       <TableCell>
-        <span className="block max-w-56 truncate text-text-primary">{r.topico}</span>
+        <span className={COLUNA_FLEXIVEL}>
+          <span className="truncate text-text-primary" title={r.topico}>
+            {r.topico}
+          </span>
+        </span>
       </TableCell>
       <TableCell>
-        <span className="text-text-primary">{r.materia}</span>
+        <span className={COLUNA_FLEXIVEL}>
+          <span className="line-clamp-2 wrap-anywhere text-text-primary" title={r.materia}>
+            {r.materia}
+          </span>
+        </span>
       </TableCell>
-      <TableCell>{r.ciclo}</TableCell>
+      <TableCell>
+        <span className={COLUNA_FLEXIVEL}>
+          <span className="truncate" title={r.ciclo}>
+            {r.ciclo}
+          </span>
+        </span>
+      </TableCell>
       <TableCell>
         <ChipDeVencimento diasDeAtraso={r.diasDeAtraso} dia={r.dia} />
       </TableCell>
@@ -103,7 +121,7 @@ export function TabelaDeRevisoes({ lista }: { lista: ListaDeRevisoes }) {
 
   return (
     <>
-      <div className="hidden min-w-0 rounded-3xl border border-border-table bg-background-primary-default xl:block">
+      <div className="hidden min-w-0 overflow-hidden rounded-3xl border border-border-table bg-background-primary-default xl:block">
         <Table aria-label="Revisões" size="sm">
           <TableHeader>
             <TableColumn isRowHeader>Tópico</TableColumn>

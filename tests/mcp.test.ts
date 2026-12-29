@@ -433,7 +433,7 @@ describe("MCP: leitura e escrita de ponta a ponta pelo cliente", () => {
       expect(iniciado.isError).toBe(false);
       expect(iniciado.dados.cronometro).toMatchObject({ materiaId, topicoId, rodando: true, metaMinutos: 30 });
       expect((await chamar(client, "iniciar_cronometro", { materiaId })).texto).toBe(
-        "Já existe um cronômetro rodando. Pare ou descarte antes de iniciar outro.",
+        "Já existe um cronômetro. Pare ou descarte antes de iniciar outro.",
       );
       // Sem 1 minuto, registrar (continuar ou parar) recusa sem pausar nem encerrar o Cronômetro.
       expect(await chamar(client, "registrar_estudo_do_cronometro", { modo: "continuar", tipo: "Teoria" })).toMatchObject({

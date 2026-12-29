@@ -53,7 +53,7 @@ function Linha({ etapa, posicao, proxima, somenteLeitura, fase, aoEditar, aoRemo
     setAcabouDeConcluir(percentual === 100);
   }
   const situacao = situacaoDaEtapa(etapa, { proxima, extraMinutos: etapa.extraMinutos });
-  const { iniciar, abrirRegistro } = useCronometro();
+  const { ativo, iniciar, abrirRegistro } = useCronometro();
   const [menuAberto, setMenuAberto] = useState(false);
   const fechandoMenu = (acao: () => void) => () => {
     setMenuAberto(false);
@@ -72,39 +72,47 @@ function Linha({ etapa, posicao, proxima, somenteLeitura, fase, aoEditar, aoRemo
         fase === "saindo" && "animate-item-saindo",
       )}
     >
-      <div className="grid grid-cols-[auto_28px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-3 py-3 @max-4xl:grid-rows-[auto_auto] @4xl:grid-cols-[auto_28px_minmax(0,1fr)_64px_minmax(120px,200px)_44px_64px_112px_auto]">
+      <div className="grid grid-cols-[auto_28px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-3 py-3 @max-2xl:grid-rows-[auto_auto] @2xl:grid-cols-[28px_28px_minmax(0,5fr)_48px_minmax(72px,2fr)_40px_48px_104px_32px]">
       {somenteLeitura ? <span className="size-7" /> : <button
         ref={setActivatorNodeRef}
         type="button"
         {...attributes}
         {...listeners}
         aria-label={`Reordenar ${etapa.nome}. Posição ${posicao}. Use espaço e as setas para mover.`}
-        className="grid size-7 cursor-grab touch-none place-items-center rounded-md text-foreground-icon-tertiary outline-none hover:text-foreground-icon-primary focus-visible:ring-2 focus-visible:ring-border-focus-ring active:cursor-grabbing"
+        className="grid size-7 cursor-grab max-lg:-m-1 max-lg:size-9 touch-none place-items-center rounded-md text-foreground-icon-tertiary outline-none hover:text-foreground-icon-primary focus-visible:ring-2 focus-visible:ring-border-focus-ring active:cursor-grabbing"
       >
         <RiDraggable className="size-4" aria-hidden />
       </button>}
       <span className="grid size-6 place-items-center rounded-md bg-background-secondary-default text-caption-1-medium text-text-secondary">{posicao}</span>
-      <span className="min-w-0 truncate text-body-medium text-text-primary">{etapa.nome}</span>
-      <span className="text-body-regular text-text-secondary tabular-nums @max-4xl:hidden">{tempoHM(etapa.cargaMinutos)}</span>
+      {/* Na linha estreita, o Chip da Próxima etapa fica ao lado da Matéria ou, sem 150px para ela, desce uma linha. */}
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+        <span className="min-w-0 flex-1 basis-[150px] truncate text-body-medium text-text-primary">{etapa.nome}</span>
+        {situacao === "Próxima etapa" && (
+          <Chip variant="caption" color={corDaSituacao(situacao)} className="@max-md:mb-1 @2xl:hidden">
+            {situacao}
+          </Chip>
+        )}
+      </div>
+      <span className="text-body-regular text-text-secondary tabular-nums @max-2xl:hidden">{tempoHM(etapa.cargaMinutos)}</span>
       {/* Na linha estreita, a barra e o tempo que falta dividem a segunda linha; `h-1` mantém a altura que ela tem só com a barra. */}
-      <div className="contents @max-4xl:col-start-3 @max-4xl:row-start-2 @max-4xl:flex @max-4xl:h-1 @max-4xl:items-center @max-4xl:gap-3">
-        <ProgressTrack percentage={percentual} size="sm" className={cx(percentual === 100 ? "text-chart-2" : "text-accent-500", "@max-4xl:flex-1")} />
-        <span className="text-body-regular text-text-secondary tabular-nums @max-4xl:hidden">{percentual}%</span>
-        <span className="text-body-regular whitespace-nowrap text-text-secondary tabular-nums @max-4xl:text-caption-1-regular">
-          {!concluida(etapa) && <span className="@4xl:sr-only">Faltam </span>}
-          {faltaDaEtapa(etapa)}
+      <div className="contents @max-2xl:col-start-3 @max-2xl:row-start-2 @max-2xl:flex @max-2xl:h-1 @max-2xl:items-center @max-2xl:gap-3">
+        <ProgressTrack percentage={percentual} size="sm" className={cx(percentual === 100 ? "text-chart-2" : "text-accent-500", "@max-2xl:flex-1")} />
+        <span className="text-body-regular text-text-secondary tabular-nums @max-2xl:hidden">{percentual}%</span>
+        <span className="text-body-regular whitespace-nowrap text-text-secondary tabular-nums @max-2xl:text-caption-1-regular">
+          {concluida(etapa) ? <span className="@2xl:hidden">{situacao}</span> : <span className="@2xl:sr-only">Faltam </span>}
+          <span className={cx(concluida(etapa) && "@max-2xl:hidden")}>{faltaDaEtapa(etapa)}</span>
         </span>
       </div>
-      <Chip variant="caption" color={corDaSituacao(situacao)} className={cx("justify-self-start @max-4xl:hidden", acabouDeConcluir && "animate-concluir")}>
+      <Chip variant="caption" color={corDaSituacao(situacao)} className={cx("justify-self-start @max-2xl:hidden", acabouDeConcluir && "animate-concluir")}>
         {situacao}
       </Chip>
       {somenteLeitura ? <span className="size-8" /> : <Dropdown isOpen={menuAberto} onOpenChange={setMenuAberto}>
-        <DropdownTrigger className="grid size-8 place-items-center rounded-lg text-foreground-icon-secondary hover:bg-background-secondary-hover" aria-label={`Ações de ${etapa.nome}`}>
+        <DropdownTrigger className="grid size-8 place-items-center rounded-lg max-lg:-m-0.5 max-lg:size-9 text-foreground-icon-secondary hover:bg-background-secondary-hover" aria-label={`Ações de ${etapa.nome}`}>
           <RiMore2Fill className="size-5" aria-hidden />
         </DropdownTrigger>
         <DropdownPopover aria-label={`Ações de ${etapa.nome}`} placement="bottom end">
           {/* Qualquer etapa pode ser estudada fora da ordem: a Próxima etapa é só uma sugestão. */}
-          <DropdownItem onSelect={fechandoMenu(() => iniciar(etapa))}>Iniciar</DropdownItem>
+          <DropdownItem disabled={!!ativo} onSelect={fechandoMenu(() => iniciar(etapa))}>Iniciar</DropdownItem>
           <DropdownItem onSelect={fechandoMenu(() => abrirRegistro(etapa.materiaId))}>Registrar</DropdownItem>
           <DropdownDivider />
           <DropdownItem onSelect={fechandoMenu(aoEditar)}>Editar</DropdownItem>
@@ -157,18 +165,19 @@ export function ListaEtapas({ cicloId, etapas, proximaId, somenteLeitura = false
 
   return (
     <div className="@container overflow-hidden rounded-3xl border border-border-table bg-background-primary-default">
-      <div className="grid grid-cols-[auto_28px_minmax(0,1fr)_64px_minmax(120px,200px)_44px_64px_112px_auto] gap-x-3 border-b border-border-table px-3 py-2.5 text-caption-1-regular text-text-secondary @max-4xl:hidden" aria-hidden>
-        <span className="w-7" />
+      <div className="grid grid-cols-[28px_28px_minmax(0,5fr)_48px_minmax(72px,2fr)_40px_48px_104px_32px] gap-x-3 border-b border-border-table px-3 py-2.5 text-caption-1-regular text-text-secondary @max-2xl:hidden" aria-hidden>
+        <span />
         <span>#</span>
         <span>Matéria</span>
         <span>Carga</span>
-        <span>Progresso na volta</span>
+        <span>Progresso</span>
         <span />
         <span>Faltam</span>
         <span>Situação</span>
-        <span className="w-8" />
+        <span />
       </div>
-      <DndContext sensors={sensores} collisionDetection={closestCenter} modifiers={[restrictToVerticalAxis, restrictToParentElement]} onDragEnd={aoSoltar}>
+      {/* Sem id, o dnd-kit numera por contador, que difere entre servidor e navegador. */}
+      <DndContext id={`etapas-${cicloId}`} sensors={sensores} collisionDetection={closestCenter} modifiers={[restrictToVerticalAxis, restrictToParentElement]} onDragEnd={aoSoltar}>
         <SortableContext items={itens.map((e) => e.id)} strategy={verticalListSortingStrategy}>
           <ol className="divide-y divide-border-table">
             {linhas.map(({ item: e, fase }, i) => (

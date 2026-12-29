@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode, Ref } from "react";
-import type { TextProps as AriaTextProps } from "react-aria-components";
+import type { TextProps as AriaTextProps, ValidationResult } from "react-aria-components";
 import { Text as AriaText } from "react-aria-components";
 import { cx } from "@/utils/cx";
 
@@ -29,6 +29,16 @@ export function hintTextClassName(isInvalid: boolean, className?: string) {
     isInvalid && "text-text-error-primary",
     className,
   );
+}
+
+/** A mensagem de validação em pt-BR: a do navegador segue o idioma dele, não o do app. */
+export function mensagemDeValidacao({ validationDetails: v, validationErrors }: ValidationResult, minLength?: number) {
+  if (v.valueMissing) return "Preencha este campo.";
+  if (v.badInput) return "Valor inválido.";
+  if (v.typeMismatch) return "Informe um e-mail válido.";
+  if (v.tooShort && minLength) return `Use pelo menos ${minLength} caracteres.`;
+  if (v.stepMismatch) return "Informe um número inteiro.";
+  return validationErrors.join(" ");
 }
 
 export function HintText({

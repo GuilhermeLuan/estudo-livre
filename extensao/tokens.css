@@ -651,8 +651,8 @@
   --color-foreground-full:               var(--color-white);
   --color-foreground-icon-primary:       var(--color-neutral-950);
   --color-foreground-icon-hover:         var(--color-black);
-  --color-foreground-icon-secondary:     var(--color-neutral-500);
-  --color-foreground-icon-tertiary:      var(--color-neutral-400);
+  --color-foreground-icon-secondary:     #636360; /* AA sobre o Claro suave */
+  --color-foreground-icon-tertiary:      #7a7a77;
   --color-foreground-icon-quaternary:    var(--color-neutral-300);
   --color-foreground-icon-error:         var(--color-red-600);
   --color-foreground-icon-disabled:      var(--color-neutral-300);
@@ -664,12 +664,13 @@
 
   /* Text */
   --color-text-primary:         #1c1c1b; /* Claro suave (AD-002) */
-  --color-text-secondary:       var(--color-neutral-500);
-  --color-text-tertiary:        var(--color-neutral-400);
+  --color-text-secondary:       var(--color-neutral-600); /* este e os dois abaixo: 4,5:1 sobre full, primary e secondary */
+  --color-text-tertiary:        #636360;
   --color-text-disabled:        var(--color-neutral-300);
   --color-text-disabled-danger: var(--color-red-300);
-  --color-text-placeholder:     var(--color-neutral-400);
-  --color-text-error-primary:   var(--color-red-500);
+  --color-text-placeholder:     #636360;
+  --color-text-link:            var(--color-accent-700);
+  --color-text-error-primary:   var(--color-red-700);
   --color-text-destructive: color-mix(in srgb, var(--color-red-700) 80%, var(--color-neutral-600));
   --color-input-disabled-text:  var(--color-neutral-300);
   --color-text-white:           var(--color-white);
@@ -751,7 +752,7 @@
   --color-switch-on-chip-start:                 color-mix(in oklab, var(--color-accent-500) 63%, var(--color-accent-600));
   --color-switch-on-chip-end:                   color-mix(in oklab, var(--color-accent-600) 16%, var(--color-accent-700));
   --color-stat-card-icon-background:            var(--color-white);
-  --color-segmented-control-background:          var(--color-neutral-100);
+  --color-segmented-control-background:          var(--color-background-tertiary-default);
   --color-segmented-control-selected-background: var(--color-white);
   --color-theme-toggle-sidebar-background:       var(--color-neutral-200);
   --color-theme-toggle-sidebar-selected-background: var(--color-white);
@@ -790,7 +791,7 @@
   --color-button-ghost-disabled:                  var(--color-accent-50);
   --color-button-ghost-foreground:                var(--color-accent-700);
   --color-button-ghost-disabled-foreground:       var(--color-accent-300);
-  --color-dropdown-item-hover-background:        var(--color-neutral-100);
+  --color-dropdown-item-hover-background:        var(--color-background-primary-hover);
   --color-kbd-background:                        var(--color-neutral-300);
   /* Kbd on a raised white surface (menus, the command palette): one step
    * lighter than the default chip, which sits on the neutral-200 sidebar
@@ -836,6 +837,7 @@
   --color-status-cyan-text:         var(--color-cyan-800);
   --color-status-orange-background: var(--color-orange-200);
   --color-status-orange-text: var(--color-orange-800);
+  --color-status-neutral-background: var(--color-background-tertiary-default);
   --color-status-blue-background:   var(--color-blue-200);
   --color-status-blue-text:         var(--color-blue-800);
   --color-status-purple-background: var(--color-purple-100);
@@ -897,6 +899,8 @@
   --color-chart-8-active: var(--color-yellow-500);
   --color-chart-9:        var(--color-indigo-400);
   --color-chart-9-active: var(--color-indigo-500);
+  /* Semanas já fechadas no gráfico de Estatísticas; a atual usa accent-500. */
+  --color-barra-passada:  var(--color-accent-300);
   --color-chart-agents-bar:        var(--color-purple-300);
   --color-chart-agents-bar-active: var(--color-purple-400);
 
@@ -919,7 +923,8 @@
   --color-foreground-icon-primary:    var(--color-neutral-50);
   --color-foreground-icon-hover:      var(--color-white);
   --color-foreground-icon-error:      var(--color-red-400);
-  --color-foreground-icon-tertiary:   var(--color-neutral-600);
+  --color-foreground-icon-secondary:  var(--color-neutral-400);
+  --color-foreground-icon-tertiary:   var(--color-neutral-500);
   --color-foreground-icon-quaternary: var(--color-neutral-700);
   --color-foreground-icon-disabled:   var(--color-neutral-800);
   --color-foreground-disabled:        var(--color-neutral-700);
@@ -930,7 +935,10 @@
 
   /* Text */
   --color-text-primary:  var(--color-neutral-50);
-  --color-text-tertiary: var(--color-neutral-600);
+  --color-text-secondary: var(--color-neutral-400);
+  --color-text-tertiary: #8f8f8f;
+  --color-text-placeholder: #8f8f8f;
+  --color-text-link: var(--color-accent-400);
   --color-text-disabled: var(--color-neutral-800);
   --color-text-error-primary: var(--color-red-400);
   --color-text-destructive: color-mix(in srgb, var(--color-red-500) 80%, var(--color-neutral-500));
@@ -1057,11 +1065,11 @@
   --color-border-checkbox-active:  var(--color-neutral-500);
   --color-border-component-detail-container: var(--color-neutral-800);
   --color-border-ai-profile-card:             var(--color-neutral-800);
-  --color-border-table:            var(--color-neutral-800);
+  --color-border-table:            var(--color-neutral-700);
   --color-border-button-group:     color-mix(in srgb, var(--color-neutral-600) 60%, transparent);
   --color-border-sidebar-profile-hover: var(--color-neutral-600);
-  --color-separator-border:        var(--color-neutral-800);
-  --color-separator-border-strong: color-mix(in srgb, var(--color-neutral-700) 60%, transparent);
+  --color-separator-border:        var(--color-neutral-700);
+  --color-separator-border-strong: var(--color-neutral-700);
 
   /* Figma's dark table status pairs. */
   --color-status-lime-background:   color-mix(in srgb, var(--color-lime-950) 60%, transparent);
@@ -1074,6 +1082,7 @@
   --color-status-cyan-text:         var(--color-cyan-400);
   --color-status-orange-background: color-mix(in srgb, var(--color-orange-950) 60%, transparent);
   --color-status-orange-text: var(--color-orange-500);
+  --color-status-neutral-background: color-mix(in srgb, var(--color-neutral-700) 60%, transparent);
   --color-status-blue-background:   color-mix(in srgb, var(--color-blue-950) 60%, transparent);
   --color-status-blue-text:         var(--color-blue-300);
   --color-status-purple-background: color-mix(in srgb, var(--color-purple-900) 50%, transparent);
@@ -1121,6 +1130,7 @@
   --color-chart-track:   var(--color-neutral-800);
   --color-chart-cursor:  var(--color-neutral-700);
   --color-chart-neutral: var(--color-neutral-800);
+  --color-barra-passada: var(--color-accent-800);
   --color-chart-agents-bar:        var(--color-purple-500);
   --color-chart-agents-bar-active: var(--color-purple-600);
 }

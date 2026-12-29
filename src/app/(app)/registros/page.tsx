@@ -19,7 +19,7 @@ export default async function Registros({ searchParams }: { searchParams: Promis
 
   return (
     <section aria-labelledby="h-registros" className="grid grid-cols-[minmax(0,1fr)] gap-5">
-      <h1 id="h-registros" className="text-title-1-medium text-text-primary">
+      <h1 id="h-registros" className="text-title-1-medium text-text-primary max-lg:sr-only">
         Registros
       </h1>
       <FiltrosDeRegistros ciclos={[...ciclos.map((c) => ({ id: c.id, nome: c.nome, materias: c.materias.map((m) => ({ id: m.id, nome: m.nome })) })), ...arquivados]} ciclo={ciclo} materia={materia} />

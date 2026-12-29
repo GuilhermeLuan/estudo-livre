@@ -5,6 +5,7 @@ import type {
   ReactNode,
   Ref,
 } from "react";
+import { Ancora } from "@/components/base/buttons/ancora";
 import { cx, sortCx } from "@/utils/cx";
 import { directionalIconClass } from "@/utils/directional-icon";
 
@@ -130,8 +131,8 @@ const styles = sortCx({
       "border border-border-button-default shadow-xs",
       "hover:bg-background-primary-hover  hover:border-border-button-hover",
       "active:bg-background-primary-active active:border-border-button-active",
-      "disabled:bg-background-primary-disabled disabled:border-border-button-default disabled:text-text-tertiary disabled:shadow-none",
-      "aria-disabled:bg-background-primary-disabled aria-disabled:border-border-button-default aria-disabled:text-text-tertiary aria-disabled:shadow-none",
+      "disabled:bg-background-primary-disabled disabled:border-border-button-default disabled:text-button-primary-disabled-foreground disabled:shadow-none",
+      "aria-disabled:bg-background-primary-disabled aria-disabled:border-border-button-default aria-disabled:text-button-primary-disabled-foreground aria-disabled:shadow-none",
     ].join(" "),
     ghost: [
       "bg-button-ghost-background text-button-ghost-foreground",
@@ -191,7 +192,7 @@ export function ButtonLink({
   ...props
 }: ButtonLinkProps) {
   return (
-    <a
+    <Ancora
       ref={ref}
       className={cx(
         styles.base,
@@ -209,7 +210,7 @@ export function ButtonLink({
       {!iconOnly && Trailing ? (
         <Trailing className={cx(styles.icon[size], directionalIconClass(Trailing))} aria-hidden />
       ) : null}
-    </a>
+    </Ancora>
   );
 }
 

@@ -40,11 +40,11 @@ export function ListaDeRegistros({ registros, total, temMais, limite, ciclo, mat
   const linhas = useListaAnimada(registros);
 
   const acoes = (r: RegistroDoHistorico) => (
-    <div className="flex items-center gap-1">
-      <LinkButton size="small" leadingIcon={RiEditLine} onClick={() => { setEditando((e) => ({ registro: r, abertura: (e?.abertura ?? 0) + 1 })); setAberto(true); }} aria-label={`Editar registro de ${r.materia} em ${dataBR(r.dia)}`}>
+    <div className="-ms-1.5 flex items-center gap-1">
+      <LinkButton size="small" className="h-9 px-1.5" leadingIcon={RiEditLine} onClick={() => { setEditando((e) => ({ registro: r, abertura: (e?.abertura ?? 0) + 1 })); setAberto(true); }} aria-label={`Editar registro de ${r.materia} em ${dataBR(r.dia)}`}>
         Editar
       </LinkButton>
-      <LinkButton size="small" variant="secondary" leadingIcon={RiDeleteBinLine} onClick={() => setExcluindo(r)} aria-label={`Excluir registro de ${r.materia} em ${dataBR(r.dia)}`}>
+      <LinkButton size="small" variant="secondary" className="h-9 px-1.5" leadingIcon={RiDeleteBinLine} onClick={() => setExcluindo(r)} aria-label={`Excluir registro de ${r.materia} em ${dataBR(r.dia)}`}>
         Excluir
       </LinkButton>
     </div>
@@ -56,7 +56,7 @@ export function ListaDeRegistros({ registros, total, temMais, limite, ciclo, mat
         {quantidade(total, "registro", "registros")}
       </p>
 
-      <div className="hidden min-w-0 rounded-3xl border border-border-table bg-background-primary-default xl:block">
+      <div className="hidden min-w-0 overflow-hidden rounded-3xl border border-border-table bg-background-primary-default xl:block">
         <Table aria-label="Registros de estudo">
           <TableHeader>
             <TableColumn isRowHeader>Data</TableColumn>
@@ -71,21 +71,27 @@ export function ListaDeRegistros({ registros, total, temMais, limite, ciclo, mat
           <TableBody>
             {linhas.map(({ item: r, fase }) => (
               <TableRow key={r.id} className={cx(fase === "entrando" && "animate-linha-entrando", fase === "saindo" && "animate-linha-saindo")}>
-                <TableCell>{dataBR(r.dia)}</TableCell>
+                <TableCell className="whitespace-nowrap">{dataBR(r.dia)}</TableCell>
                 <TableCell>
-                  <span className="grid">
-                    <span className="text-text-primary">{r.materia}</span>
-                    <span className="text-caption-1-regular text-text-secondary">{r.ciclo}</span>
+                  <span className="grid min-w-40 grid-cols-[minmax(0,1fr)]">
+                    <span className="wrap-anywhere text-text-primary">{r.materia}</span>
+                    <span className="truncate text-caption-1-regular text-text-secondary" title={r.ciclo}>
+                      {r.ciclo}
+                    </span>
                   </span>
                 </TableCell>
-                <TableCell>{r.volta ? `Volta ${r.volta}` : "—"}</TableCell>
+                <TableCell className="whitespace-nowrap">{r.volta ? `Volta ${r.volta}` : "—"}</TableCell>
                 <TableCell>
                   <Chip variant="caption">{r.tipo}</Chip>
                 </TableCell>
-                <TableCell>{tempo(r.duracaoMinutos)}</TableCell>
-                <TableCell>{questoesDe(r)}</TableCell>
+                <TableCell className="whitespace-nowrap">{tempo(r.duracaoMinutos)}</TableCell>
+                <TableCell className="whitespace-nowrap">{questoesDe(r)}</TableCell>
                 <TableCell>
-                  <span className="block max-w-56 truncate">{conteudoDe(r)}</span>
+                  <span className="grid min-w-20 max-w-56 grid-cols-[minmax(0,1fr)]">
+                    <span className="truncate" title={conteudoDe(r)}>
+                      {conteudoDe(r)}
+                    </span>
+                  </span>
                 </TableCell>
                 <TableCell>{acoes(r)}</TableCell>
               </TableRow>

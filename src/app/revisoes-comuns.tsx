@@ -28,12 +28,12 @@ export function FiltroDeRevisoes({ base, ciclos, escolhido, rotuloTodos = "Todos
         router.push(chave === "todos" ? base : `${base}?ciclo=${chave}`);
       }}
     >
-      <SegmentedControlItem id="todos" className={abreviar ? ITEM_ABREVIADO : undefined}>
-        {abreviar ? <span className="block truncate">{rotuloTodos}</span> : rotuloTodos}
+      <SegmentedControlItem id="todos" className={abreviar ? "shrink-0" : undefined}>
+        {rotuloTodos}
       </SegmentedControlItem>
       {ciclos.map((c) => (
         <SegmentedControlItem key={c.id} id={c.id} aria-label={c.nome} className={abreviar ? ITEM_ABREVIADO : undefined}>
-          {abreviar ? <span className="block truncate">{c.nome}</span> : c.nome}
+          {abreviar ? <span className="block truncate" title={c.nome}>{c.nome}</span> : c.nome}
         </SegmentedControlItem>
       ))}
     </SegmentedControl>

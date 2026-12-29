@@ -20,7 +20,7 @@ import type {
   TextFieldProps as AriaTextFieldProps,
 } from "react-aria-components";
 import { Label } from "./label";
-import { HintText, hintTextClassName } from "./hint-text";
+import { HintText, hintTextClassName, mensagemDeValidacao } from "./hint-text";
 import { cx, sortCx } from "@/utils/cx";
 
 /**
@@ -35,8 +35,8 @@ import { cx, sortCx } from "@/utils/cx";
  *                 classes can flow from the composer down into InputBase
  *                 without prop drilling.
  *   Input       — opinionated composition: TextField → Label → InputBase
- *                 → HintText, or React Aria's FieldError for `errorMessage`
- *                 while the field is invalid. The component most consumers use.
+ *                 → HintText, or React Aria's FieldError while the field
+ *                 is invalid (`errorMessage` or the native message). The component most consumers use.
  *
  * Why React Aria:
  *   - Label ↔ input ↔ hint association via aria-labelledby / aria-describedby
@@ -263,9 +263,8 @@ export interface InputProps
   hint?: ReactNode;
   /**
    * Shown in place of `hint` while the field is invalid, through React Aria's
-   * FieldError: the error-message slot the input is described by. Pass a
-   * function to render from the validation result, e.g. the browser's own
-   * message under the default native validation.
+   * FieldError: the error-message slot the input is described by. Without it,
+   * an invalid field shows `mensagemDeValidacao`.
    */
   errorMessage?: AriaFieldErrorProps["children"];
   /** Show an info icon next to the label. Replace with tooltip when Tooltip lands. */
@@ -324,10 +323,12 @@ export function Input({
             leadingAddon={leadingAddon}
             fieldClassName={fieldClassName}
           />
-          {isInvalid && errorMessage != null ? (
-            <AriaFieldError className={hintTextClassName(true)}>{errorMessage}</AriaFieldError>
+          {isInvalid ? (
+            <AriaFieldError className={hintTextClassName(true, "empty:hidden")}>
+              {errorMessage ?? ((validacao) => mensagemDeValidacao(validacao, textFieldProps.minLength) || hint)}
+            </AriaFieldError>
           ) : (
-            hint && <HintText isInvalid={isInvalid}>{hint}</HintText>
+            hint && <HintText>{hint}</HintText>
           )}
         </>
       )}

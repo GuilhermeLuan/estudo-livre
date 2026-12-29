@@ -66,7 +66,7 @@ describe("cronômetro: iniciar e consultar", () => {
     await iniciarCronometro(db, ana, portugues, T0);
 
     await expect(iniciarCronometro(db, ana, direito, depois(10))).rejects.toThrow(
-      new ValidacaoError("Já existe um cronômetro rodando. Pare ou descarte antes de iniciar outro."),
+      new ValidacaoError("Já existe um cronômetro. Pare ou descarte antes de iniciar outro."),
     );
     expect((await obterCronometro(db, ana, depois(10)))?.materia).toBe("Português");
   });
@@ -266,7 +266,7 @@ describe("Tópico do Cronômetro", () => {
 
   it("recusa o início com Cronômetro existente, com a mensagem", async () => {
     const { ana, portugues, direito, crase } = await comTopico();
-    const mensagem = new ValidacaoError("Já existe um cronômetro rodando. Pare ou descarte antes de iniciar outro.");
+    const mensagem = new ValidacaoError("Já existe um cronômetro. Pare ou descarte antes de iniciar outro.");
     await iniciarCronometro(db, ana, direito, T0);
 
     await expect(iniciarCronometro(db, ana, portugues, depois(5), crase)).rejects.toThrow(mensagem);
