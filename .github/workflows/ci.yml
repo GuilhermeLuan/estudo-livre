@@ -59,9 +59,13 @@ jobs:
         run: npm run typecheck
 
   test:
-    name: Tests (Vitest + PostgreSQL)
+    name: Tests (Vitest + PostgreSQL) ${{ matrix.shard }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
@@ -85,7 +89,7 @@ jobs:
           npx vitest --version
 
       - name: Run test suite
-        run: npm test
+        run: npm test -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
   build:
     name: Build (Next.js)
