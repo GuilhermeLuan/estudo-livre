@@ -46,12 +46,14 @@ test("nenhuma tela estoura a largura, do celular ao computador", async ({ page }
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(paginaDoCiclo);
   const sidebar = page.getByRole("complementary", { name: "Navegação" });
-  const largaDaMateria = (await page.locator("ol").getByText("Língua Portuguesa e Interpretação de Textos").boundingBox())!.width;
+  const largaDaLista = (await page.locator("ol").boundingBox())!.width;
   await page.getByRole("button", { name: "Recolher menu" }).click();
   await page.reload();
   expect((await sidebar.boundingBox())!.width).toBeLessThan(80);
   await expect(sidebar.getByRole("link", { name: "Hoje" })).toBeVisible();
-  expect((await page.locator("ol").getByText("Língua Portuguesa e Interpretação de Textos").boundingBox())!.width).toBeGreaterThan(largaDaMateria);
+  expect((await page.locator("ol").boundingBox())!.width).toBeGreaterThan(largaDaLista);
+  // Com mais espaço a lista passa a mostrar as colunas, que não podem espremer a Matéria.
+  expect((await page.locator("ol").getByText("Língua Portuguesa e Interpretação de Textos").boundingBox())!.width).toBeGreaterThanOrEqual(150);
   const { scroll, vw } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, vw: document.documentElement.clientWidth }));
   expect(scroll).toBeLessThanOrEqual(vw);
   await page.getByRole("button", { name: "Expandir menu" }).click();

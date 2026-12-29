@@ -15,10 +15,10 @@ export default async function Usuarios() {
   });
   return (
     <section aria-labelledby="h-usuarios" className="grid gap-5">
-      <h1 id="h-usuarios" className="text-title-1-medium text-text-primary">
+      <h1 id="h-usuarios" className="text-title-1-medium text-text-primary max-lg:sr-only">
         Usuários
       </h1>
-      <div className="rounded-3xl border border-border-table bg-background-primary-default">
+      <div className="overflow-hidden rounded-3xl border border-border-table bg-background-primary-default">
         <Table aria-label="Usuários">
           <TableHeader>
             <TableColumn isRowHeader>Nome</TableColumn>

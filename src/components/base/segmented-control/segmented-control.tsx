@@ -21,7 +21,7 @@ const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffec
  *
  * Single-select segmented control.
  *   track    bg background/tertiary/default, p 4, radius 10 (radius/2lg), gap 2
- *   segment  px 10, py 4, radius/md (6px)
+ *   segment  px 10, py 4, radius/md (6px); 36px tall below 1024px, for touch
  *     selected    bg segmented-control/selected (white in light), shadow/2xs, Body 1/Medium,
  *                 text/primary
  *     unselected  transparent, Body 1/Regular, text/secondary
@@ -63,7 +63,12 @@ export function SegmentedControl({ className, children, variant = "solid", ref, 
           width: selected.offsetWidth,
           height: selected.offsetHeight,
         });
-      }
+        // Mostra o segmento escolhido (e uma ponta do vizinho) rolando só o trilho; scrollIntoView moveria a página.
+        const inicio = selected.offsetLeft - 24;
+        const fim = selected.offsetLeft + selected.offsetWidth + 24 - el.clientWidth;
+        if (el.scrollLeft > inicio) el.scrollLeft = inicio;
+        else if (el.scrollLeft < fim) el.scrollLeft = fim;
+      } else setThumb(null);
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -101,7 +106,7 @@ export function SegmentedControl({ className, children, variant = "solid", ref, 
       {variant === "solid" && thumb && (
         <span
           aria-hidden
-          className="pointer-events-none absolute left-0 top-0 rounded-md bg-segmented-control-selected-background shadow-2xs transition-[transform,width,height] duration-200 ease"
+          className="pointer-events-none absolute left-0 top-0 rounded-md bg-segmented-control-selected-background shadow-2xs transition-[transform,width,height] duration-200 ease motion-reduce:transition-none"
           style={{
             transform: `translate(${thumb.left}px, ${thumb.top}px)`,
             width: thumb.width,
@@ -131,7 +136,7 @@ export function SegmentedControlItem({
       {...props}
       className={(state) =>
         cx(
-          "relative z-10 inline-flex cursor-pointer items-center justify-center rounded-md px-2.5 py-1 text-center whitespace-nowrap",
+          "relative z-10 inline-flex cursor-pointer items-center justify-center rounded-md px-2.5 py-1 text-center whitespace-nowrap max-lg:min-h-9",
           "transition-colors duration-200 ease",
           "outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring",
           state.isSelected

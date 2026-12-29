@@ -5,6 +5,7 @@ import type {
   ReactNode,
   Ref,
 } from "react";
+import { Ancora } from "@/components/base/buttons/ancora";
 import { cx, sortCx } from "@/utils/cx";
 import { directionalIconClass } from "@/utils/directional-icon";
 
@@ -14,7 +15,7 @@ import { directionalIconClass } from "@/utils/directional-icon";
  * label (plus optional icons) with an underline on hover.
  *
  * Variant / size matrix (mirrors Button's structure):
- *   Variant = primary (blue/600 text) | secondary (text/secondary)
+ *   Variant = primary (text/link) | secondary (text/secondary)
  *   Size    = medium (Body 1/Medium, 20px icons)
  *           | small  (Body 1/Medium, 18px icons)
  *           | xs     (Caption 1/Semibold, 14px icons)
@@ -85,12 +86,12 @@ const styles = sortCx({
     // Hover keeps the resting color — the underline is the hover cue; only
     // the press darkens.
     primary: [
-      "text-accent-600 active:text-accent-800",
-      "disabled:text-text-tertiary aria-disabled:text-text-tertiary",
+      "text-text-link active:text-button-ghost-foreground",
+      "disabled:text-button-primary-disabled-foreground aria-disabled:text-button-primary-disabled-foreground",
     ].join(" "),
     secondary: [
       "text-text-secondary active:text-text-primary",
-      "disabled:text-text-tertiary aria-disabled:text-text-tertiary",
+      "disabled:text-button-primary-disabled-foreground aria-disabled:text-button-primary-disabled-foreground",
     ].join(" "),
   },
 });
@@ -117,7 +118,7 @@ export function LinkButton({
   if (props.href !== undefined) {
     const { ref, href, ...anchorProps } = props as LinkButtonAnchorProps;
     return (
-      <a
+      <Ancora
         ref={ref}
         href={disabled ? undefined : href}
         aria-disabled={disabled || undefined}
@@ -125,7 +126,7 @@ export function LinkButton({
         {...anchorProps}
       >
         {content}
-      </a>
+      </Ancora>
     );
   }
 

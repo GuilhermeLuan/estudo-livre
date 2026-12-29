@@ -4,6 +4,7 @@ import { createContext, useContext, useLayoutEffect, useRef, useState } from "re
 import type { ReactNode, Ref } from "react";
 import {
   Button as AriaButton,
+  FieldError as AriaFieldError,
   ListBox as AriaListBox,
   ListBoxItem as AriaListBoxItem,
   Popover as AriaPopover,
@@ -24,6 +25,7 @@ import {
   MENU_POPOVER_SURFACE,
   MENU_POPOVER_WIDTH,
 } from "@/components/base/dropdown/menu-styles";
+import { hintTextClassName, mensagemDeValidacao } from "@/components/base/input/hint-text";
 import { Label } from "@/components/base/input/label";
 import { ScrollFade, useScrollFade } from "@/components/foundations/scroll-fade/scroll-fade";
 import { ChevronDownSmall } from "@/components/foundations/icons/chevrons";
@@ -45,7 +47,7 @@ import { useDismissOnOutsidePress, useTriggerToggle } from "@/utils/use-dismiss-
  * selected surface) in one of two densities:
  *   compact      (default) BoardUI's compact dropdown, as the canvas editor's
  *                menus wear it: a 14px panel at 4px padding over px-2 py-1.5
- *                rows 4px apart, as wide as the trigger (or its longest row)
+ *                rows 4px apart, as wide as the trigger (or its longest row, up to 320px)
  *   comfortable  the roomy menu: a 266px radius/2xl panel at 8px padding
  *                over p-2 rows
  *
@@ -139,7 +141,7 @@ export function Select<T extends object>({
               "transition-[background-color,border-color,box-shadow,padding,font-size] duration-200 ease",
               "hover:bg-background-primary-hover hover:border-border-button-hover",
               "outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-border-focus-ring",
-              "disabled:cursor-not-allowed disabled:bg-background-primary-disabled disabled:text-text-tertiary disabled:shadow-none",
+              "disabled:cursor-not-allowed disabled:bg-background-primary-disabled disabled:text-button-primary-disabled-foreground disabled:shadow-none",
               size === "sm"
                 ? "gap-1 px-[7px] py-1 text-body-2-medium"
                 : "gap-1.5 px-2.5 py-2 text-body-medium",
@@ -162,6 +164,7 @@ export function Select<T extends object>({
               )}
             />
           </AriaButton>
+          <AriaFieldError className={hintTextClassName(true, "empty:hidden")}>{(validacao) => mensagemDeValidacao(validacao)}</AriaFieldError>
           <AriaPopover
             ref={popoverRef}
             isNonModal
@@ -170,8 +173,9 @@ export function Select<T extends object>({
               MENU_POPOVER_SURFACE,
               "flex flex-col",
               compact
-                ? // As wide as the trigger, or as its longest row.
-                  [MENU_POPOVER_COMPACT, "w-max min-w-(--trigger-width)"]
+                ? // As wide as the trigger, or as its longest row up to 320px;
+                  // past both, the rows wrap.
+                  [MENU_POPOVER_COMPACT, "w-max min-w-(--trigger-width) max-w-[min(calc(100vw-32px),max(var(--trigger-width),20rem))]"]
                 : // Listbox rows already space themselves 4px apart, so the
                   // surface sits a touch tighter than the action-menu Dropdown.
                   [MENU_POPOVER_WIDTH, "p-2"],
@@ -244,6 +248,7 @@ export function SelectItem({ className, children, ...props }: SelectItemProps) {
           size === "sm"
             ? [MENU_ITEM_COMPACT, "text-body-2-medium"]
             : [variant === "compact" && MENU_ITEM_COMPACT, "text-body-medium"],
+          "wrap-anywhere",
           (state.isFocused || state.isSelected) && MENU_ITEM_ACTIVE,
           state.isDisabled && "cursor-not-allowed text-text-disabled",
           typeof className === "function" ? className(state) : className,

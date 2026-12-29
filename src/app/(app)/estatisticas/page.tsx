@@ -98,7 +98,7 @@ export default async function Estatisticas({ searchParams }: { searchParams: Pro
                   return (
                     <li key={s.inicio} className="flex h-full flex-col items-center justify-end gap-1">
                       <span className="text-caption-2-regular text-text-secondary">{horasDecimais(s.minutos)}</span>
-                      <span className={`w-full rounded-lg ${atual ? "bg-button-primary" : "bg-accent-200"}`} style={{ height: `${Math.max(2, (s.minutos / maiorSemana) * 78)}%` }} />
+                      <span className={`w-full rounded-lg ${atual ? "bg-button-primary" : "bg-barra-passada"}`} style={{ height: `${Math.max(2, (s.minutos / maiorSemana) * 78)}%` }} />
                       <span className="text-caption-2-regular text-text-secondary">{diaMes(s.inicio)}</span>
                     </li>
                   );
@@ -138,10 +138,12 @@ export default async function Estatisticas({ searchParams }: { searchParams: Pro
             </div>
             <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
               {horasPorMateria.map((m, i) => (
-                <li key={m.id} className="flex items-center gap-2 text-body-regular text-text-secondary">
-                  <span className={`size-2 rounded-full ${CORES_DAS_MATERIAS[comEstudo.findIndex((c) => c.id === m.id) % CORES_DAS_MATERIAS.length] ?? "bg-background-tertiary-default"}`} aria-hidden />
-                  {m.nome}
-                  {nomeDoCiclo(m.ciclo)} <b className="text-body-medium text-text-primary">{tempo(m.minutos)}</b>
+                <li key={m.id} className="flex items-start gap-2 text-body-regular text-text-secondary">
+                  <span className={`mt-1.5 size-2 shrink-0 rounded-full ${CORES_DAS_MATERIAS[comEstudo.findIndex((c) => c.id === m.id) % CORES_DAS_MATERIAS.length] ?? "bg-background-tertiary-default"}`} aria-hidden />
+                  <span className="min-w-0 wrap-anywhere">
+                    {m.nome}
+                    {nomeDoCiclo(m.ciclo)} <b className="ms-1 text-body-medium whitespace-nowrap text-text-primary">{tempo(m.minutos)}</b>
+                  </span>
                 </li>
               ))}
             </ul>

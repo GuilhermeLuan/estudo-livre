@@ -4,6 +4,7 @@ import type {
   ComponentType,
   Ref,
 } from "react";
+import { Ancora } from "@/components/base/buttons/ancora";
 import { cx, sortCx } from "@/utils/cx";
 import { directionalIconClass } from "@/utils/directional-icon";
 
@@ -98,12 +99,12 @@ export function IconLinkButton({
   ...props
 }: IconLinkButtonProps) {
   return (
-    <a
+    <Ancora
       ref={ref}
       className={cx(styles.base, styles.size[size], className)}
       {...props}
     >
       <Icon className={cx(styles.icon[size], directionalIconClass(Icon))} aria-hidden />
-    </a>
+    </Ancora>
   );
 }

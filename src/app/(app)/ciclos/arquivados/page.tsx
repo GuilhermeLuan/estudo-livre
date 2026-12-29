@@ -15,7 +15,7 @@ export default async function PaginaDosArquivados() {
   return (
     <section aria-labelledby="h-arquivados" className="grid gap-5">
       <div className="grid gap-1">
-        <h1 id="h-arquivados" className="text-title-1-medium text-text-primary">
+        <h1 id="h-arquivados" className="text-title-1-medium text-text-primary max-lg:sr-only">
           Arquivados
         </h1>
         <p className="text-body-regular text-text-secondary">Ciclos fora de uso. O histórico fica guardado até você reativar.</p>

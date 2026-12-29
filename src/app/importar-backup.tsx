@@ -58,12 +58,13 @@ export function ImportarBackup({ totalDeCiclos }: { totalDeCiclos: number }) {
             aria-invalid={!!erro}
             aria-describedby={erro ? "erro-arquivo" : undefined}
             className="sr-only"
+              tabIndex={-1}
             onChange={(e) => {
               setArquivo(e.target.files?.[0] ?? null);
               setErro(null);
             }}
           />
-          <Button type="button" variant="secondary" leadingIcon={RiFileUploadLine} onClick={() => campo.current?.click()} aria-describedby="nome-arquivo">
+          <Button type="button" variant="secondary" leadingIcon={RiFileUploadLine} className="shrink-0" onClick={() => campo.current?.click()} aria-describedby={erro ? "nome-arquivo erro-arquivo" : "nome-arquivo"}>
             Escolher arquivo
           </Button>
           <span id="nome-arquivo" className="min-w-0 truncate text-body-regular text-text-secondary">

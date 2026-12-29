@@ -3,7 +3,7 @@
 import { RiAddLine, RiArrowDownSLine, RiCupLine, RiDeleteBinLine, RiPauseLine, RiPlayLine, RiSkipForwardLine, RiStopFill, RiTimerLine } from "@remixicon/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { createContext, useContext, useEffect, useState, useTransition } from "react";
+import { createContext, useContext, useEffect, useState, useSyncExternalStore, useTransition } from "react";
 import type { CronometroAtivo, CronometroParado } from "@/casos-de-uso";
 import { Button, buttonStyles } from "@/components/base/buttons/button";
 import { Dropdown, DropdownGroup, DropdownItem, DropdownPopover, DropdownTrigger } from "@/components/base/dropdown/dropdown";
@@ -15,6 +15,7 @@ import { cx } from "@/utils/cx";
 import { continuar, descartar, iniciar as iniciarNoServidor, parar, pausar, retomar, type ResultadoDoCronometro } from "./acoes-cronometro";
 import { Aviso } from "./aviso";
 import { type MateriaParaRegistro, RegistroDeEstudo } from "./formulario-de-registro";
+import { type Leitura, lerCronometro, totalDaLeitura } from "./relogio";
 import { liberarSom, tocarSinal } from "./sinal";
 
 const INTERVALO_DE_ATUALIZACAO_MS = 15_000;
@@ -27,24 +28,30 @@ const relogioCurto = (s: number) => (s < 3600 ? `${doisDigitos(s / 60)}:${doisDi
 /** "Livre" ou "Pomodoro de 50 min": o nome do modo do Cronômetro pela Meta do pomodoro. */
 export const nomeDoModo = (metaMinutos: number | null) => (metaMinutos ? `Pomodoro de ${metaMinutos} min` : "Livre");
 
-/** O servidor manda os segundos acumulados; daqui o relógio só anda localmente, sem depender da hora do aparelho. */
-function useSegundos(segundos: number, rodando: boolean) {
-  const [inicio] = useState(() => Date.now());
-  const [agora, setAgora] = useState(inicio);
-  useEffect(() => {
-    if (!rodando) return;
-    const t = setInterval(() => setAgora(Date.now()), 250);
-    return () => clearInterval(t);
-  }, [rodando]);
-  return segundos + (rodando ? Math.floor((agora - inicio) / 1000) : 0);
-}
+const aCadaQuartoDeSegundo = (avisar: () => void) => {
+  const t = setInterval(avisar, 250);
+  return () => clearInterval(t);
+};
 
-/** No Pomodoro, conta para trás até a Meta e, passada a Meta, mostra o total estudado. */
+/** O servidor manda os segundos acumulados; daqui o relógio só anda localmente, sem depender da hora do aparelho. */
+const useSegundos = (leitura: Leitura) =>
+  useSyncExternalStore(
+    aCadaQuartoDeSegundo,
+    () => totalDaLeitura(leitura),
+    () => leitura.segundos,
+  );
+
+/** No Pomodoro, conta para trás até a Meta e, passada a Meta, mostra o total estudado. Com `curto`, H:MM a partir de 1 hora. */
 function Tempo({ total, metaMinutos, curto, className }: { total: number; metaMinutos: number | null; curto?: boolean; className?: string }) {
   const meta = (metaMinutos ?? 0) * 60;
+  const segundos = total < meta ? meta - total : total;
   return (
     <span className={cx("tabular-nums", className)} role="timer" aria-live="off">
-      {metaMinutos ? relogioCurto(total < meta ? meta - total : total) : curto ? relogioCurto(total) : relogio(total)}
+      {curto && segundos >= 3600
+        ? `${Math.floor(segundos / 3600)}:${doisDigitos((segundos % 3600) / 60)}`
+        : metaMinutos || curto
+          ? relogioCurto(segundos)
+          : relogio(segundos)}
     </span>
   );
 }
@@ -64,6 +71,8 @@ async function notificar(titulo: string, corpo: string) {
 
 type Contexto = {
   ativo: CronometroAtivo | null;
+  /** A última leitura do servidor: os cartões contam a partir dela, inclusive os que aparecem depois. */
+  leitura: Leitura;
   materias: MateriaParaRegistro[];
   /** Matérias de Ciclos arquivados: só a edição de um Registro antigo as usa. */
   materiasArquivadas: MateriaParaRegistro[];
@@ -119,11 +128,21 @@ type Props = {
   children: React.ReactNode;
 };
 
+/** Por que "Iniciar" está desabilitado; o resto da frase está na recusa do servidor. */
+export const CRONOMETRO_EXISTENTE = "Já existe um cronômetro";
+
 /** O estado do Cronômetro e o modal de registro, compartilhados pela Sidebar, pela barra de abas e pelas telas. */
 export function ProvedorDoCronometro({ ativo, materias, materiasArquivadas, materiaPadrao, metaPadrao, descansoPadrao, children }: Props) {
   const router = useRouter();
-  const [pendente, executar] = useTransition();
+  const [pendente, comecar] = useTransition();
+  // Os botões ficam com aria-disabled, que não tira o foco do teclado: a trava do clique repetido é esta.
+  const executar = (acao: () => Promise<void>) => {
+    if (!pendente) comecar(acao);
+  };
   const [aviso, setAviso] = useState<string | null>(null);
+  // Cada leitura do servidor chega como um objeto novo e reancora o relógio, sem remontar os cartões.
+  const [leitura, setLeitura] = useState(() => lerCronometro(ativo));
+  if (leitura.ativo !== ativo) setLeitura(lerCronometro(ativo, leitura));
   // A sessão guarda o que o formulário precisa: salvar consome o Cronômetro e o card some do servidor,
   // mas o modal precisa continuar montado até mostrar o aviso de sucesso.
   const [registro, setRegistro] = useState<{ aberto: boolean; abertura: number; materiaId: string; topicoId?: string | null; sessao?: CronometroParado }>({
@@ -199,6 +218,7 @@ export function ProvedorDoCronometro({ ativo, materias, materiasArquivadas, mate
 
   const contexto: Contexto = {
     ativo,
+    leitura,
     materias,
     materiasArquivadas,
     materiaPadrao,
@@ -216,7 +236,8 @@ export function ProvedorDoCronometro({ ativo, materias, materiasArquivadas, mate
     iniciar: (materia, escolhida) => {
       const meta = escolhida === undefined ? metaPadrao : escolhida;
       liberarSom();
-      guardarDescanso(null);
+      // Com um Cronômetro existente o servidor recusa: o Descanso em curso segue.
+      if (!ativo) guardarDescanso(null);
       // Ainda no clique: o navegador só pede a permissão em resposta a um gesto do Usuário.
       if (meta && "Notification" in window && Notification.permission === "default") void Notification.requestPermission();
       executar(async () => {
@@ -324,15 +345,15 @@ export function CartaoDoCronometro({ variante }: { variante: "cartao" | "grande"
       )}
     >
       {descanso && <CartaoDoDescanso descanso={descanso} variante={variante} />}
-      {/* A chave remonta o relógio local a cada leitura do servidor. */}
-      {ativo && <ConteudoDoCartao key={`${ativo.segundos}-${ativo.rodando}-${ativo.registradoSegundos}`} ativo={ativo} variante={variante} />}
+      {/* A chave só muda com outro Cronômetro: o foco e o menu aberto sobrevivem às leituras do servidor. */}
+      {ativo && <ConteudoDoCartao key={ativo.iniciadoEm.getTime()} ativo={ativo} variante={variante} />}
     </div>
   );
 }
 
 function ConteudoDoCartao({ ativo, variante }: { ativo: CronometroAtivo; variante: "cartao" | "grande" | "faixa" | "mini" }) {
-  const { pendente, pausarOuRetomar, pararERegistrar, registrarEContinuar, descartar } = useCronometro();
-  const total = useSegundos(ativo.segundos, ativo.rodando);
+  const { leitura, pendente, pausarOuRetomar, pararERegistrar, registrarEContinuar, descartar } = useCronometro();
+  const total = useSegundos(leitura);
   const { metaMinutos } = ativo;
   const metaAtingida = !!metaMinutos && total >= metaMinutos * 60;
   // O anel só acende quando a Meta é alcançada com o cartão na tela, não ao reabrir o app depois dela.
@@ -351,7 +372,7 @@ function ConteudoDoCartao({ ativo, variante }: { ativo: CronometroAtivo; variant
     return (
       <button
         type="button"
-        disabled={pendente}
+        aria-disabled={pendente || undefined}
         onClick={pausarOuRetomar}
         aria-label={`${ativo.rodando ? "Pausar" : "Retomar"} o cronômetro de ${quem}`}
         title={quem}
@@ -368,10 +389,11 @@ function ConteudoDoCartao({ ativo, variante }: { ativo: CronometroAtivo; variant
   if (variante === "faixa")
     return (
       <div role="region" aria-label="Cronômetro" className={cx(anel, "flex items-center gap-3 rounded-2xl border border-separator-border bg-background-primary-default px-4 py-2 shadow-xs")}>
-        <RiTimerLine className="size-5 shrink-0 text-foreground-icon-secondary" aria-hidden />
-        <span className="text-headline-medium text-text-primary">{tempo}</span>
+        {ativo.rodando ? <RiTimerLine className="size-5 shrink-0 text-accent-500" aria-hidden /> : <RiPauseLine className="size-5 shrink-0 text-foreground-icon-secondary" aria-hidden />}
+        <span className="sr-only">{ativo.rodando ? "Rodando" : "Pausado"}</span>
+        <span className={cx("text-headline-medium", ativo.rodando ? "text-text-primary" : "text-text-secondary")}>{tempo}</span>
         <span className="min-w-0 flex-1 truncate text-body-regular text-text-secondary">{ativo.materia}</span>
-        <Button size="small" disabled={pendente} onClick={pararERegistrar}>
+        <Button size="small" aria-disabled={pendente || undefined} onClick={pararERegistrar}>
           Parar
         </Button>
       </div>
@@ -388,14 +410,14 @@ function ConteudoDoCartao({ ativo, variante }: { ativo: CronometroAtivo; variant
         grande ? "gap-3 rounded-3xl bg-background-secondary-default p-5" : "rounded-2xl p-3",
       )}
     >
-      <div className="flex items-center justify-between gap-2">
-        <span className="inline-flex min-w-0 items-center gap-1.5 text-body-regular text-text-secondary">
+      <div className="flex items-center justify-between gap-1">
+        <span className="inline-flex min-w-0 items-center gap-1 text-body-regular text-text-secondary">
           <RiTimerLine className="size-4 shrink-0" aria-hidden />
           <span className="truncate">{metaMinutos ? "Pomodoro" : "Cronômetro"}</span>
         </span>
         <span className="flex shrink-0 items-center gap-1">
           <Situacao rodando={ativo.rodando} metaAtingida={metaAtingida} />
-          <IconButton size="small" aria-label="Descartar cronômetro" disabled={pendente} onClick={descartar} icon={RiDeleteBinLine} />
+          <IconButton size="small" aria-label="Descartar cronômetro" aria-disabled={pendente || undefined} onClick={descartar} icon={RiDeleteBinLine} />
         </span>
       </div>
       <div className="grid gap-0.5">
@@ -411,11 +433,11 @@ function ConteudoDoCartao({ ativo, variante }: { ativo: CronometroAtivo; variant
         {metaAtingida ? (
           <BotaoDescansar tamanho={grande ? "medium" : "small"} />
         ) : (
-          <Button variant="secondary" size={grande ? "medium" : "small"} leadingIcon={ativo.rodando ? RiPauseLine : RiPlayLine} disabled={pendente} onClick={pausarOuRetomar}>
+          <Button variant="secondary" size={grande ? "medium" : "small"} leadingIcon={ativo.rodando ? RiPauseLine : RiPlayLine} aria-disabled={pendente || undefined} onClick={pausarOuRetomar}>
             {ativo.rodando ? "Pausar" : "Retomar"}
           </Button>
         )}
-        <Button size={grande ? "medium" : "small"} leadingIcon={RiStopFill} disabled={pendente} onClick={pararERegistrar}>
+        <Button size={grande ? "medium" : "small"} leadingIcon={RiStopFill} className={cx(metaAtingida && "col-span-2")} aria-disabled={pendente || undefined} onClick={pararERegistrar}>
           {grande ? "Parar e registrar" : "Parar"}
         </Button>
         <Button
@@ -423,7 +445,8 @@ function ConteudoDoCartao({ ativo, variante }: { ativo: CronometroAtivo; variant
           size={grande ? "medium" : "small"}
           leadingIcon={RiAddLine}
           className="col-span-2"
-          disabled={pendente || total - ativo.registradoSegundos < TRECHO_MINIMO_SEGUNDOS}
+          aria-disabled={pendente || undefined}
+          disabled={total - ativo.registradoSegundos < TRECHO_MINIMO_SEGUNDOS}
           onClick={registrarEContinuar}
         >
           Registrar e continuar
@@ -441,9 +464,9 @@ function BotaoDescansar({ tamanho }: { tamanho: "medium" | "small" }) {
   const { descansar, descansoPadrao, pendente } = useCronometro();
   const [aberto, setAberto] = useState(false);
   return (
-    <div className="flex min-w-0 gap-0.5">
-      <Button variant="secondary" size={tamanho} leadingIcon={RiCupLine} disabled={pendente} className="min-w-0 flex-1" aria-label={`Parar e descansar ${descansoPadrao} min`} onClick={() => descansar(descansoPadrao)}>
-        {tamanho === "medium" ? `Descansar ${descansoPadrao} min` : `${descansoPadrao} min`}
+    <div className="col-span-2 flex min-w-0 gap-0.5">
+      <Button variant="secondary" size={tamanho} leadingIcon={RiCupLine} aria-disabled={pendente || undefined} className="min-w-0 flex-1" aria-label={`Parar e descansar ${descansoPadrao} min`} onClick={() => descansar(descansoPadrao)}>
+        Descansar {descansoPadrao} min
       </Button>
       <Dropdown isOpen={aberto} onOpenChange={setAberto}>
         <DropdownTrigger

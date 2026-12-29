@@ -1,7 +1,7 @@
 "use client";
 
 import { RiAddLine, RiFileCopyLine, RiKey2Line } from "@remixicon/react";
-import { useState, useTransition, type FormEvent } from "react";
+import { useRef, useState, useTransition, type FormEvent } from "react";
 import { Chip } from "@/components/base/badges/chip";
 import { Button } from "@/components/base/buttons/button";
 import { Input } from "@/components/base/input/input";
@@ -16,6 +16,8 @@ const dataHora = (iso: string) => new Date(iso).toLocaleString("pt-BR", { dateSt
 export function ConfiguracoesMcp({ tokens }: { tokens: TokenMcpNaTela[] }) {
   const [nome, setNome] = useState("");
   const [tokenNovo, setTokenNovo] = useState<string | null>(null);
+  const textoDoToken = useRef<HTMLElement>(null);
+  const [naoCopiou, setNaoCopiou] = useState(false);
   const [criando, iniciarCriacao] = useTransition();
   const [paraRevogar, setParaRevogar] = useState<TokenMcpNaTela | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -33,6 +35,7 @@ export function ConfiguracoesMcp({ tokens }: { tokens: TokenMcpNaTela[] }) {
       const estado = await criarTokenMcpDaConta({}, dados);
       if (estado.erro) return setErro(estado.erro);
       setTokenNovo(estado.token ?? null);
+      setNaoCopiou(false);
       setNome("");
       setAviso(`Token “${nomeLimpo}” criado. Copie agora: ele não será exibido de novo.`);
     });
@@ -42,9 +45,12 @@ export function ConfiguracoesMcp({ tokens }: { tokens: TokenMcpNaTela[] }) {
     if (!tokenNovo) return;
     try {
       await navigator.clipboard.writeText(tokenNovo);
+      setNaoCopiou(false);
       setAviso("Token copiado.");
     } catch {
-      setErro("Não foi possível copiar automaticamente. Selecione o token e copie.");
+      // Em HTTP fora de localhost o navegador não dá acesso à área de transferência: o token já fica selecionado.
+      window.getSelection()?.selectAllChildren(textoDoToken.current!);
+      setNaoCopiou(true);
     }
   }
 
@@ -58,6 +64,7 @@ export function ConfiguracoesMcp({ tokens }: { tokens: TokenMcpNaTela[] }) {
       throw new Error(falha);
     }
     setParaRevogar(null);
+    if (tokenNovo?.startsWith(alvo.prefixo)) setTokenNovo(null);
     setAviso(`Token “${alvo.nome}” revogado.`);
   }
 
@@ -99,7 +106,7 @@ export function ConfiguracoesMcp({ tokens }: { tokens: TokenMcpNaTela[] }) {
             <h3 className="text-body-medium text-text-primary">Token novo</h3>
             <p className="text-body-2-regular text-text-secondary">Copie agora: ele não será exibido de novo. Use no cabeçalho Authorization: Bearer &lt;token&gt;.</p>
           </div>
-          <code className="block select-all break-all rounded-xl border border-border-button-default bg-background-primary-default px-3 py-2.5 font-mono text-body-2-regular text-text-primary">
+          <code ref={textoDoToken} className="block select-all break-all rounded-xl border border-border-button-default bg-background-primary-default px-3 py-2.5 font-mono text-body-2-regular text-text-primary">
             {tokenNovo}
           </code>
           <div className="flex flex-wrap gap-2">
@@ -110,6 +117,11 @@ export function ConfiguracoesMcp({ tokens }: { tokens: TokenMcpNaTela[] }) {
               Já salvei
             </Button>
           </div>
+          {naoCopiou && (
+            <p role="alert" className="text-caption-1-medium text-text-error-primary">
+              Não foi possível copiar automaticamente. O token está selecionado: copie com Ctrl+C, ou Cmd+C no Mac.
+            </p>
+          )}
         </div>
       )}
 
@@ -127,7 +139,7 @@ export function ConfiguracoesMcp({ tokens }: { tokens: TokenMcpNaTela[] }) {
                 <li key={token.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-border-button-default bg-background-secondary-default px-4 py-3">
                   <div className="grid min-w-0 flex-1 basis-64 gap-0.5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-body-medium text-text-primary break-words">{token.nome}</span>
+                      <span className="min-w-0 text-body-medium wrap-anywhere text-text-primary">{token.nome}</span>
                       <Chip variant="caption" color={ativo ? "lime" : "neutral"}>
                         {ativo ? "Ativo" : "Revogado"}
                       </Chip>
@@ -163,9 +175,9 @@ export function ConfiguracoesMcp({ tokens }: { tokens: TokenMcpNaTela[] }) {
         }}
         title="Revogar token?"
         description={
-          paraRevogar
-            ? `O token “${paraRevogar.nome}” deixa de funcionar imediatamente em qualquer cliente conectado. Não pode ser desfeito.`
-            : ""
+          paraRevogar && (
+            <span className="wrap-anywhere">O token “{paraRevogar.nome}” deixa de funcionar imediatamente em qualquer cliente conectado. Não pode ser desfeito.</span>
+          )
         }
         confirmLabel="Revogar"
         cancelLabel="Cancelar"

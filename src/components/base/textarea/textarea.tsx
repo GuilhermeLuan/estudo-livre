@@ -8,9 +8,9 @@ import {
   type ReactNode,
   type Ref,
 } from "react";
-import { Group as AriaGroup, TextArea as AriaTextArea } from "react-aria-components";
-import type { TextAreaProps as AriaTextAreaProps } from "react-aria-components";
-import { HintText } from "@/components/base/input/hint-text";
+import { FieldError as AriaFieldError, Group as AriaGroup, TextArea as AriaTextArea } from "react-aria-components";
+import type { FieldErrorProps as AriaFieldErrorProps, TextAreaProps as AriaTextAreaProps } from "react-aria-components";
+import { HintText, hintTextClassName, mensagemDeValidacao } from "@/components/base/input/hint-text";
 import { Label } from "@/components/base/input/label";
 import {
   TextField,
@@ -101,7 +101,7 @@ const textareaStyles = sortCx({
     vertical: "resize-y",
   },
 
-  footer: "flex w-full items-start justify-between gap-3",
+  footer: "flex w-full empty:hidden items-start justify-between gap-3",
   count: "ms-auto shrink-0 pt-px text-caption-1-medium text-text-tertiary tabular-nums",
 });
 
@@ -225,6 +225,8 @@ export interface TextareaProps
     > {
   label?: ReactNode;
   hint?: ReactNode;
+  /** Shown in place of `hint` while the field is invalid; without it, `mensagemDeValidacao`. */
+  errorMessage?: AriaFieldErrorProps["children"];
   /** Show an info icon next to the label. Replace with tooltip when Tooltip lands. */
   tooltip?: boolean | string;
   placeholder?: string;
@@ -237,6 +239,7 @@ export interface TextareaProps
 export function Textarea({
   label,
   hint,
+  errorMessage,
   tooltip,
   placeholder,
   rows,
@@ -299,9 +302,15 @@ export function Textarea({
             maxLength={maxLength}
             fieldClassName={fieldClassName}
           />
-          {(hint || showCount) && (
+          {(isInvalid || hint || showCount) && (
             <div className={textareaStyles.footer}>
-              {hint && <HintText isInvalid={isInvalid}>{hint}</HintText>}
+              {isInvalid ? (
+                <AriaFieldError className={hintTextClassName(true, "empty:hidden")}>
+                  {errorMessage ?? ((validacao) => mensagemDeValidacao(validacao) || hint)}
+                </AriaFieldError>
+              ) : (
+                hint && <HintText>{hint}</HintText>
+              )}
               {showCount && (
                 <span
                   className={cx(

@@ -44,15 +44,26 @@ export type RegistroParaEdicao = {
 /** A mensagem do servidor fica sob o campo a que se refere; sem campo reconhecível, abaixo dos campos. */
 function campoDoErro(erro: string | undefined) {
   if (!erro) return null;
+  if (/anota/i.test(erro)) return "anotacao";
   if (/nota/i.test(erro)) return "nota";
   if (/acerto/i.test(erro)) return "acertos";
   if (/quest/i.test(erro)) return "questoes";
   if (/dura|hora|minuto/i.test(erro)) return "duracao";
   if (/data/i.test(erro)) return "data";
   if (/t[óo]pico|conte/i.test(erro)) return "conteudo";
-  if (/anota/i.test(erro)) return "anotacao";
   return null;
 }
+
+/** O que recebe o foco quando o servidor recusa o campo: um seletor por caso, na ordem de preferência. */
+const FOCO_DO_ERRO: Record<NonNullable<ReturnType<typeof campoDoErro>>, string[]> = {
+  nota: ["[aria-labelledby=rotulo-nota] [data-selected]", "[aria-labelledby=rotulo-nota] button"],
+  acertos: ["[name=acertos]"],
+  questoes: ["[name=questoes]"],
+  duracao: ["[name=horas]"],
+  data: ["[name=data]"],
+  conteudo: ["[name=conteudoLivre]", "[data-campo=topico] button", "[aria-labelledby=rotulo-conteudo] [data-selected]"],
+  anotacao: ["[name=anotacao]"],
+};
 
 function Formulario({
   materias,
@@ -106,11 +117,24 @@ function Formulario({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [estado.enviado]);
 
-  const acerto = percentualDeAcerto(acertos === "" ? null : Number(acertos), Number(questoes));
   const campo = campoDoErro(estado.erro);
+  // O campo recusado pode estar fora da vista: recebe o foco, e a mensagem embaixo dele também aparece.
+  useEffect(() => {
+    if (!estado.erro) return;
+    const form = formRef.current!;
+    const alvo = campo && FOCO_DO_ERRO[campo].map((s) => form.querySelector<HTMLElement>(s)).find(Boolean);
+    alvo?.focus();
+    alvo?.scrollIntoView({ block: "nearest" });
+    [...form.querySelectorAll("[role=alert], [slot=errorMessage]")].find((e) => e.textContent === estado.erro)?.scrollIntoView({ block: "nearest" });
+    // Só reage a uma nova recusa.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [estado]);
+
+  const incoerente = Number(acertos) < 0 || Number(questoes) < 0 || (questoes !== "" && Number(acertos) > Number(questoes));
+  const acerto = incoerente ? null : percentualDeAcerto(acertos === "" ? null : Number(acertos), Number(questoes));
   const { faixas, minimo } = materias.find((m) => m.id === materiaId)!;
   const comNota = modo === "topico" && !!topicoId && Number(questoes) > 0;
-  const sugerida = comNota ? sugerirNota(acertos === "" ? null : Number(acertos), Number(questoes), faixas, minimo) : null;
+  const sugerida = comNota && !incoerente ? sugerirNota(acertos === "" ? null : Number(acertos), Number(questoes), faixas, minimo) : null;
   const nota = notaEscolhida ?? sugerida;
 
   // A data estimada vem do servidor, com um pequeno atraso para não perguntar a cada tecla.
@@ -189,7 +213,7 @@ function Formulario({
           {topicos.length === 0 && <p className="text-caption-1-regular text-text-secondary">Esta matéria ainda não tem tópicos.</p>}
         </div>
         {modo === "topico" && (
-          <Select aria-label="Tópico" name="topicoId" placeholder="Escolha um tópico" selectedKey={topicoId || null} onSelectionChange={(chave) => setTopicoId(chave ? String(chave) : "")} className="w-full" triggerClassName="w-full">
+          <Select aria-label="Tópico" data-campo="topico" name="topicoId" placeholder="Escolha um tópico" selectedKey={topicoId || null} onSelectionChange={(chave) => setTopicoId(chave ? String(chave) : "")} className="w-full" triggerClassName="w-full">
             {topicos.map((t) => (
               <SelectItem key={t.id} id={t.id} textValue={t.nome}>
                 {t.nome}
@@ -263,7 +287,7 @@ function Formulario({
                 {estado.erro}
               </p>
             ) : (
-              <p className="text-caption-1-regular text-text-secondary">{fraseDaNota(acertos === "" ? null : Number(acertos), Number(questoes), faixas, minimo)}</p>
+              <p className="text-caption-1-regular text-text-secondary">{incoerente ? "Confira as questões e os acertos para ver a nota sugerida." : fraseDaNota(acertos === "" ? null : Number(acertos), Number(questoes), faixas, minimo)}</p>
             )}
           </div>
         )}

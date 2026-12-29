@@ -21,6 +21,7 @@ import { Chip } from "@/components/base/badges/chip";
 import { Counter } from "@/components/base/badges/counter";
 import { Dropdown, DropdownDivider, DropdownGroup, DropdownItem, DropdownPopover, DropdownTrigger } from "@/components/base/dropdown/dropdown";
 import { MENU_ITEM_COMPACT, MENU_POPOVER_COMPACT } from "@/components/base/dropdown/menu-styles";
+import { ScrollFade, useScrollFade } from "@/components/foundations/scroll-fade/scroll-fade";
 import { cx } from "@/utils/cx";
 import { sair } from "./acoes-conta";
 import { CartaoDoCronometro, useCronometro } from "./cronometro";
@@ -97,6 +98,7 @@ function CartaoDoUsuario({ usuario }: Pick<DadosDoMenu, "usuario">) {
 export function Sidebar({ usuario, ciclos, arquivados, revisoes, recolhidaInicial = false }: DadosDoMenu & { recolhidaInicial?: boolean }) {
   const caminho = usePathname();
   const [recolhida, setRecolhida] = useState(recolhidaInicial);
+  const rolagem = useScrollFade();
   function alternar() {
     document.cookie = `sidebar=${recolhida ? "" : "recolhida"}; path=/; max-age=31536000; samesite=lax`;
     setRecolhida(!recolhida);
@@ -111,7 +113,7 @@ export function Sidebar({ usuario, ciclos, arquivados, revisoes, recolhidaInicia
         recolhida ? "w-[72px]" : "w-[260px]",
       )}
     >
-      <div className={cx("mb-2 flex items-center gap-2", recolhida && "flex-col")}>
+      <div className={cx("mb-2 flex shrink-0 items-center gap-2", recolhida && "flex-col")}>
         <Link href="/" title="Estudo Livre" className="flex min-w-0 flex-1 items-center gap-2 rounded-xl px-1 py-1.5 text-headline-medium text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring">
           <IconeDaMarca className="size-8 shrink-0 rounded-lg" />
           <span className={cx("truncate", recolhida && "sr-only")}>Estudo Livre</span>
@@ -127,37 +129,44 @@ export function Sidebar({ usuario, ciclos, arquivados, revisoes, recolhidaInicia
           <IconeDoBotao className="size-5" aria-hidden />
         </button>
       </div>
-      <nav aria-label="Principal" className="grid grid-cols-[minmax(0,1fr)] gap-1">
-        <ItemDeNavegacao href="/" selecionado={caminho === "/"} icone={RiHome5Line}>
-          Hoje
-        </ItemDeNavegacao>
-        <ItemDeNavegacao href="/revisoes" selecionado={ativoEm(caminho, "/revisoes")} icone={RiRefreshLine} contador={revisoes}>
-          Revisões
-        </ItemDeNavegacao>
-        <ItemDeNavegacao href="/registros" selecionado={ativoEm(caminho, "/registros")} icone={RiFileListLine}>
-          Registros
-        </ItemDeNavegacao>
-        <ItemDeNavegacao href="/estatisticas" selecionado={ativoEm(caminho, "/estatisticas")} icone={RiBarChartBoxLine}>
-          Estatísticas
-        </ItemDeNavegacao>
-      </nav>
-      <nav aria-label="Ciclos" className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-1">
-        <div className={cx("flex items-center justify-between px-2 text-body-regular text-text-tertiary", recolhida && "justify-center border-t border-separator-border px-0 pt-3")}>
-          <span className={cx(recolhida && "sr-only")}>Ciclos</span>
-          <Link href="/ciclos/novo" aria-label="Novo ciclo" title="Novo ciclo" className="grid size-6 place-items-center rounded-md hover:bg-background-secondary-hover">
-            <RiAddLine className="size-4" aria-hidden />
-          </Link>
+      {/* Só os links rolam. A altura mínima deixa a Sidebar inteira rolar se nem o Cronômetro couber na janela.
+          O p-1 compensado pelo -m-1 abre espaço para o anel de foco e os selos. */}
+      <div className="relative -m-1 flex min-h-32 flex-1 flex-col">
+        <div onScroll={rolagem.onScroll} className={cx("min-h-0 flex-1 overflow-x-hidden overflow-y-auto p-1", recolhida ? "[scrollbar-width:none]" : "[scrollbar-width:thin]")}>
+          <nav aria-label="Principal" className="grid grid-cols-[minmax(0,1fr)] gap-1">
+            <ItemDeNavegacao href="/" selecionado={caminho === "/"} icone={RiHome5Line}>
+              Hoje
+            </ItemDeNavegacao>
+            <ItemDeNavegacao href="/revisoes" selecionado={ativoEm(caminho, "/revisoes")} icone={RiRefreshLine} contador={revisoes}>
+              Revisões
+            </ItemDeNavegacao>
+            <ItemDeNavegacao href="/registros" selecionado={ativoEm(caminho, "/registros")} icone={RiFileListLine}>
+              Registros
+            </ItemDeNavegacao>
+            <ItemDeNavegacao href="/estatisticas" selecionado={ativoEm(caminho, "/estatisticas")} icone={RiBarChartBoxLine}>
+              Estatísticas
+            </ItemDeNavegacao>
+          </nav>
+          <nav aria-label="Ciclos" className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-1">
+            <div className={cx("flex items-center justify-between px-2 text-body-regular text-text-tertiary", recolhida && "justify-center border-t border-separator-border px-0 pt-3")}>
+              <span className={cx(recolhida && "sr-only")}>Ciclos</span>
+              <Link href="/ciclos/novo" aria-label="Novo ciclo" title="Novo ciclo" className="grid size-6 place-items-center rounded-md hover:bg-background-secondary-hover">
+                <RiAddLine className="size-4" aria-hidden />
+              </Link>
+            </div>
+            {ciclos.map((c) => (
+              <ItemDeNavegacao key={c.id} href={`/ciclos/${c.id}`} selecionado={caminho === `/ciclos/${c.id}`} icone={RiFlag2Line} titulo={c.nome}>
+                {c.nome}
+              </ItemDeNavegacao>
+            ))}
+            <ItemDeNavegacao href="/ciclos/arquivados" selecionado={caminho === "/ciclos/arquivados"} icone={RiArchiveLine} contador={arquivados}>
+              Arquivados
+            </ItemDeNavegacao>
+          </nav>
         </div>
-        {ciclos.map((c) => (
-          <ItemDeNavegacao key={c.id} href={`/ciclos/${c.id}`} selecionado={caminho === `/ciclos/${c.id}`} icone={RiFlag2Line} titulo={c.nome}>
-            {c.nome}
-          </ItemDeNavegacao>
-        ))}
-        <ItemDeNavegacao href="/ciclos/arquivados" selecionado={caminho === "/ciclos/arquivados"} icone={RiArchiveLine} contador={arquivados}>
-          Arquivados
-        </ItemDeNavegacao>
-      </nav>
-      <div className="mt-auto grid gap-2 pt-3">
+        <ScrollFade progress={rolagem.progress} surfaceClassName="from-background-secondary-default" />
+      </div>
+      <div className="grid shrink-0 gap-2 pt-3">
         <CartaoDoCronometro variante={recolhida ? "mini" : "cartao"} />
         <nav aria-label="Conta" className="grid grid-cols-[minmax(0,1fr)] gap-1">
           <ItemDeNavegacao href="/configuracoes" selecionado={["/configuracoes", "/backup", "/usuarios"].some((h) => ativoEm(caminho, h))} icone={RiSettings4Line}>
@@ -211,17 +220,22 @@ export function CabecalhoMovel({ usuario, ciclos, arquivados }: DadosDoMenu) {
 /** A faixa do Cronômetro acima da barra de abas, nas rotas em que a Hoje não mostra o card grande. */
 export function FaixaMovelDoCronometro() {
   const caminho = usePathname();
+  const { ativo, descanso } = useCronometro();
   if (caminho === "/") return null;
   return (
-    <div className="fixed inset-x-3 bottom-[88px] z-30 lg:hidden">
-      <CartaoDoCronometro variante="faixa" />
-    </div>
+    <>
+      {/* O fim da página já reserva espaço para uma faixa; com as duas, falta o da segunda. */}
+      {ativo && descanso && <div aria-hidden className="h-12 lg:hidden" />}
+      <div className="fixed inset-x-3 bottom-[88px] z-30 lg:hidden">
+        <CartaoDoCronometro variante="faixa" />
+      </div>
+    </>
   );
 }
 
 function Aba({ href, selecionada, icone: Icone, children }: { href: string; selecionada: boolean; icone: typeof RiHome5Line; children: ReactNode }) {
   return (
-    <Link href={href} aria-current={selecionada ? "page" : undefined} className={cx("button-press-motion grid flex-1 justify-items-center gap-0.5 py-1 text-caption-1-medium", selecionada ? "text-accent-600" : "text-text-secondary")}>
+    <Link href={href} aria-current={selecionada ? "page" : undefined} className={cx("button-press-motion grid flex-1 justify-items-center gap-0.5 py-1 text-caption-1-medium", selecionada ? "text-text-link" : "text-text-secondary")}>
       <Icone className="size-6" aria-hidden />
       {children}
     </Link>

@@ -85,12 +85,13 @@ export function ImportarCiclo() {
               aria-invalid={!!erro}
               aria-describedby={erro ? "erro-importar-ciclo" : undefined}
               className="sr-only"
+              tabIndex={-1}
               onChange={(e) => {
                 setArquivo(e.target.files?.[0] ?? null);
                 setErro(null);
               }}
             />
-            <Button type="button" variant="secondary" leadingIcon={RiFileUploadLine} onClick={() => campo.current?.click()} aria-describedby="nome-arquivo-ciclo">
+            <Button type="button" variant="secondary" leadingIcon={RiFileUploadLine} className="shrink-0" onClick={() => campo.current?.click()} aria-describedby={erro ? "nome-arquivo-ciclo erro-importar-ciclo" : "nome-arquivo-ciclo"}>
               Escolher arquivo
             </Button>
             <span id="nome-arquivo-ciclo" className="min-w-0 truncate text-body-regular text-text-secondary">

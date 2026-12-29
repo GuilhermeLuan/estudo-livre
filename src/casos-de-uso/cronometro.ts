@@ -121,7 +121,7 @@ export async function iniciarCronometro(db: Db, usuario: Usuario, materiaId: str
     });
   } catch (erro) {
     if ((erro as { cause?: { code?: string } }).cause?.code === POSTGRES_VIOLACAO_DE_UNICIDADE)
-      throw new ValidacaoError("Já existe um cronômetro rodando. Pare ou descarte antes de iniciar outro.");
+      throw new ValidacaoError("Já existe um cronômetro. Pare ou descarte antes de iniciar outro.");
     throw erro;
   }
 }

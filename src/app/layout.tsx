@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "@/styles/globals.css";
 import { RegistrarSw } from "./registrar-sw";
-import { SCRIPT_DO_TEMA } from "./tema";
+import { SCRIPT_DO_TEMA } from "./script-do-tema";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"], axes: ["opsz"] });
 

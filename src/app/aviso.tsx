@@ -33,7 +33,9 @@ export function Aviso({ texto, aoSumir }: { texto: string | null; aoSumir: () =>
     <div
       role="status"
       className={cx(
-        "fixed top-4 left-1/2 z-110 max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-xl border border-separator-border bg-background-primary-default px-4 py-2.5 text-body-medium text-text-primary shadow-md",
+        "fixed inset-x-4 top-4 z-110 mx-auto w-fit rounded-xl wrap-anywhere border border-separator-border bg-background-primary-default px-4 py-2.5 text-body-medium text-text-primary shadow-md",
+        // No computador, abaixo do cabeçalho da tela e centralizado no conteúdo, ao lado da Sidebar aberta ou recolhida.
+        "lg:top-[104px] lg:right-6 lg:left-[308px] lg:[body:has(aside[data-recolhida])_&]:left-[120px]",
         // Entra e sai pelo topo, o mesmo lado: a saída é mais rápida que a entrada.
         "transition-[translate,opacity] duration-400 ease-[ease] starting:opacity-0 motion-safe:starting:-translate-y-[150%]",
         saindo && "opacity-0 duration-200 ease-out motion-safe:-translate-y-[150%]",

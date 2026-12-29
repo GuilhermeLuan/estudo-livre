@@ -14,7 +14,7 @@ export default async function PaginaDoBackup() {
   const { ciclos, arquivados } = await obterHome(obterDb(), await exigirUsuario());
   return (
     <section aria-labelledby="h-backup" className="grid gap-5">
-      <h1 id="h-backup" className="text-title-1-medium text-text-primary">
+      <h1 id="h-backup" className="text-title-1-medium text-text-primary max-lg:sr-only">
         Backup
       </h1>
       <div className="grid gap-4 lg:grid-cols-2">
