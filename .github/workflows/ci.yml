@@ -220,15 +220,17 @@ jobs:
 
   docker:
     name: Docker image build
-    needs: [typecheck, test, build]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
       packages: write
     env:
-      # Publica só em push na main; PRs e outros eventos apenas validam o build.
+      # Envia só em push na main; PRs e outros eventos apenas validam o build.
       PUBLISH: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    outputs:
+      image: ${{ steps.image.outputs.name }}
+      digest: ${{ steps.build.outputs.digest }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
@@ -248,25 +250,55 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Compute image tags
+      - name: Compute image name
+        id: image
+        run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+
+      - name: Compute image labels
         id: meta
         uses: docker/metadata-action@v6
         with:
-          images: ghcr.io/${{ github.repository }}
-          # :main acompanha a branch (o Komodo redeploya quando o digest muda);
-          # :sha-<curto> fixa cada commit para rollback.
-          tags: |
-            type=raw,value=main
-            type=sha,prefix=sha-,format=short
+          images: ${{ steps.image.outputs.name }}
 
-      - name: Build image (and push on main)
+      # Roda junto com os testes, então envia só o digest, sem tag: quem publica é o job publish.
+      - name: Build image (and push untagged on main)
+        id: build
         uses: docker/build-push-action@v7
         with:
           context: .
-          push: ${{ env.PUBLISH == 'true' }}
-          tags: ${{ steps.meta.outputs.tags }}
+          tags: ${{ steps.image.outputs.name }}
+          outputs: ${{ env.PUBLISH == 'true' && 'type=image,push-by-digest=true,name-canonical=true,push=true' || '' }}
           labels: ${{ steps.meta.outputs.labels }}
           # Sem cache type=gha: exportar levava mais de 1 min para poupar os ~10 s do npm ci.
+
+  # As tags só andam depois dos testes: o Komodo redeploya produção quando o digest de :main muda.
+  publish:
+    name: Publish image tags
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    needs: [typecheck, test, build, docker]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Tag the tested digest
+        env:
+          IMAGE: ${{ needs.docker.outputs.image }}
+          DIGEST: ${{ needs.docker.outputs.digest }}
+        # :main acompanha a branch; :sha-<curto> fixa cada commit para rollback.
+        run: |
+          docker buildx imagetools create \
+            --tag "${IMAGE}:main" \
+            --tag "${IMAGE}:sha-${GITHUB_SHA::7}" \
+            "${IMAGE}@${DIGEST}"
 
   # Single required status check for branch protection. Jobs above can be
   # added, renamed or split without touching the repository rules.
