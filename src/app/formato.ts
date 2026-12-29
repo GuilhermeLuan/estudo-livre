@@ -1,4 +1,5 @@
 import { FUSO, hojeEmBrasilia } from "@/dia";
+import { type ComProgresso, concluida } from "@/dominio";
 
 /** Minutos como 1h30, 2h, 45min, 0h. */
 export function tempo(minutos: number) {
@@ -66,6 +67,9 @@ export function situacaoDaEtapa(etapa: { cargaMinutos: number; feitoMinutos: num
   if (proxima) return "Próxima etapa";
   return etapa.feitoMinutos > 0 ? "Em andamento" : "Não iniciada";
 }
+
+/** O tempo que falta para concluir a Etapa na Volta atual: "0h21"; concluída, "—". */
+export const faltaDaEtapa = (etapa: ComProgresso) => (concluida(etapa) ? "—" : tempoHM(etapa.cargaMinutos - etapa.feitoMinutos));
 
 /** O aviso depois de importar Tópicos: "2 importados, 2 ignorados." */
 export function avisoDaImportacao(importados: number, ignorados: number) {
