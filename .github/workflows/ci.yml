@@ -237,6 +237,8 @@ jobs:
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
+        with:
+          cleanup: false # o runner é descartado no fim do job
 
       - name: Log in to GitHub Container Registry
         if: env.PUBLISH == 'true'
@@ -264,8 +266,7 @@ jobs:
           push: ${{ env.PUBLISH == 'true' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          # Sem cache type=gha: exportar levava mais de 1 min para poupar os ~10 s do npm ci.
 
   # Single required status check for branch protection. Jobs above can be
   # added, renamed or split without touching the repository rules.
