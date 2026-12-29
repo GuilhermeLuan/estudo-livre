@@ -57,5 +57,6 @@ test("nenhuma tela estoura a largura, do celular ao computador", async ({ page }
   const { scroll, vw } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, vw: document.documentElement.clientWidth }));
   expect(scroll).toBeLessThanOrEqual(vw);
   await page.getByRole("button", { name: "Expandir menu" }).click();
-  expect((await sidebar.boundingBox())!.width).toBeGreaterThan(200);
+  // A largura anima por 200ms.
+  await expect.poll(async () => (await sidebar.boundingBox())!.width).toBeGreaterThan(200);
 });
