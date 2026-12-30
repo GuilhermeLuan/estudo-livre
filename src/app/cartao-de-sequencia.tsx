@@ -1,7 +1,7 @@
 "use client";
 
 import { RiAddLine, RiCheckboxCircleFill, RiFireLine, RiTimeLine } from "@remixicon/react";
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { Sequencia } from "@/sequencia";
 import { Button } from "@/components/base/buttons/button";
 import { cx } from "@/utils/cx";
@@ -16,6 +16,19 @@ function posicaoInicial(semanas: Sequencia["semanas"], hoje: string): Posicao {
   return { semana: semana < 0 ? Math.max(0, semanas.length - 1) : semana, dia: indiceDoDiaDaSemana(hoje) };
 }
 
+/** Acompanha o ponto de quebra em que o mapa passa a esconder as primeiras semanas (abaixo de 1024px). */
+function useTelaEstreita() {
+  const [estreita, setEstreita] = useState(false);
+  useEffect(() => {
+    const consulta = window.matchMedia("(max-width: 1023px)");
+    const atualizar = () => setEstreita(consulta.matches);
+    atualizar();
+    consulta.addEventListener("change", atualizar);
+    return () => consulta.removeEventListener("change", atualizar);
+  }, []);
+  return estreita;
+}
+
 /** O mapa de calor: 26 semanas no computador e as últimas 18 no celular, com navegação por setas. */
 function MapaDeCalor({ sequencia }: { sequencia: Sequencia }) {
   const { hoje, semanas } = sequencia;
@@ -23,6 +36,10 @@ function MapaDeCalor({ sequencia }: { sequencia: Sequencia }) {
   const rotulosNoComputador = rotulosDeMeses(semanas, 0);
   const rotulosNoCelular = rotulosDeMeses(semanas, inicioNoCelular);
   const [foco, setFoco] = useState<Posicao>(() => posicaoInicial(semanas, hoje));
+  const telaEstreita = useTelaEstreita();
+  // Se a janela estreitar depois que o foco estava numa semana escondida, a parada de tabulação
+  // passa para a primeira semana visível em vez de sumir.
+  const focoVisivel = telaEstreita && foco.semana < inicioNoCelular ? { semana: inicioNoCelular, dia: foco.dia } : foco;
   const grade = useRef<HTMLDivElement>(null);
 
   const aoTeclar = (evento: KeyboardEvent<HTMLDivElement>, semana: number, dia: number) => {
@@ -54,17 +71,24 @@ function MapaDeCalor({ sequencia }: { sequencia: Sequencia }) {
           </span>
         ))}
       </div>
-      <div aria-hidden="true" className="relative mb-1.5 h-[15px] lg:hidden">
+      <div aria-hidden="true" className="relative mb-1.5 h-[15px] lg:hidden max-[382px]:hidden">
         {rotulosNoCelular.map(({ coluna, rotulo }) => (
           <span key={coluna} className="absolute top-0 text-caption-2-regular whitespace-nowrap text-text-secondary" style={{ left: 28 + Math.min(coluna * 16, 282 - 30) }}>
             {rotulo}
           </span>
         ))}
       </div>
+      <div aria-hidden="true" className="relative mb-1.5 hidden h-[15px] max-[382px]:block lg:hidden">
+        {rotulosNoCelular.map(({ coluna, rotulo }) => (
+          <span key={coluna} className="absolute top-0 text-caption-2-regular whitespace-nowrap text-text-secondary" style={{ left: 24 + Math.min(coluna * 14, 248 - 30) }}>
+            {rotulo}
+          </span>
+        ))}
+      </div>
       <div ref={grade} role="grid" aria-label="Mapa de calor dos últimos meses de estudo" aria-describedby="instrucoes-do-mapa" aria-readonly="true" className="grid gap-1.5">
         {DIAS_DA_SEMANA.map((nomeDoDia, dia) => (
-          <div key={nomeDoDia} role="row" className="flex items-center gap-1.5">
-            <span aria-hidden="true" className="w-[22px] shrink-0 text-caption-2-regular text-text-secondary lg:w-[26px]">
+          <div key={nomeDoDia} role="row" className="flex items-center gap-1.5 max-[382px]:gap-1">
+            <span aria-hidden="true" className="w-[22px] shrink-0 text-caption-2-regular text-text-secondary max-[382px]:w-5 lg:w-[26px]">
               {dia === 0 || dia === 2 || dia === 4 ? nomeDoDia : ""}
             </span>
             {semanas.map((semana, w) => {
@@ -82,11 +106,11 @@ function MapaDeCalor({ sequencia }: { sequencia: Sequencia }) {
                   aria-current={ehHoje ? "date" : undefined}
                   data-semana={w}
                   data-dia={dia}
-                  tabIndex={foco.semana === w && foco.dia === dia ? 0 : -1}
+                  tabIndex={focoVisivel.semana === w && focoVisivel.dia === dia ? 0 : -1}
                   onFocus={() => setFoco({ semana: w, dia })}
                   onKeyDown={(evento) => aoTeclar(evento, w, dia)}
                   className={cx(
-                    "group relative size-2.5 rounded-[3px] outline-none focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-border-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background-secondary-default lg:size-4 lg:rounded",
+                    "group relative size-2.5 shrink-0 rounded-[3px] outline-none focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-border-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background-secondary-default max-[343px]:shrink lg:size-4 lg:rounded",
                     COR_DO_NIVEL[nivel],
                     futuro && "opacity-[0.35]",
                     w < inicioNoCelular && "max-lg:hidden",

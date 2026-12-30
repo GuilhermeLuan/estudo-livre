@@ -59,11 +59,28 @@ test("Sequência: estado vazio, registro, estados e mapa responsivo", async ({ p
   const caixaDoCiclo = (await ciclo.boundingBox())!;
   expect(caixaDoCartao.y).toBeGreaterThanOrEqual(caixaDoCiclo.y + caixaDoCiclo.height);
 
+  // Levar o foco para a semana 0 no computador e estreitar a janela não pode deixar o mapa sem parada de tabulação.
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto("/");
+  const celulaDeHoje = page.locator('[role="gridcell"][aria-current="date"]');
+  await celulaDeHoje.focus();
+  for (let i = 0; i < 25; i++) await page.keyboard.press("ArrowLeft");
+  await expect(page.locator('[role="gridcell"]:focus')).toHaveAttribute("data-semana", "0");
+  await page.setViewportSize({ width: 390, height: 844 });
+  const paradaDeTabulacao = page.locator('[role="gridcell"][tabindex="0"]');
+  await expect(paradaDeTabulacao).toHaveAttribute("data-semana", "8");
+  await expect(paradaDeTabulacao).toBeVisible();
+
   for (const width of [360, 768, 1024, 1280, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/");
     await expect(page.getByRole("region", { name: "Sequência" })).toBeVisible();
     const { scroll, vw } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, vw: document.documentElement.clientWidth }));
     expect(scroll, `Hoje com Sequência em ${width}px`).toBeLessThanOrEqual(vw);
+    if (width === 360) {
+      // Em 360px o mapa compacta os gaps, mas as células continuam com 10px (não podem encolher).
+      const primeiraCelula = (await page.locator('[role="gridcell"]:visible').first().boundingBox())!;
+      expect(primeiraCelula.width).toBeCloseTo(10, 1);
+    }
   }
 });
