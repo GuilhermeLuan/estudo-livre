@@ -41,7 +41,8 @@ test("cadastra, cria ciclo e tópico, registra estudo e entra de novo", async ({
 
   await test.step("registro de estudo com questões agenda a revisão", async () => {
     await page.goto("/");
-    await page.getByRole("button", { name: "Registrar estudo" }).click();
+    // Com o cartão Sequência vazio, a Hoje tem mais de um botão "Registrar estudo": o do cabeçalho vem primeiro.
+    await page.getByRole("button", { name: "Registrar estudo" }).first().click();
     const dialogo = page.getByRole("dialog", { name: "Registrar estudo" });
     // A única Matéria já vem escolhida.
     await expect(dialogo.getByRole("button", { name: /Matéria/ })).toHaveText(`Português · ${nomeDoCiclo}`);

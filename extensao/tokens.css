@@ -904,6 +904,13 @@
   --color-chart-agents-bar:        var(--color-purple-300);
   --color-chart-agents-bar-active: var(--color-purple-400);
 
+  /* Sequência — intensidade do tempo estudado por dia (Figma: sequencia/nivel-0…4). */
+  --color-sequencia-nivel-0: #d2d2cf;
+  --color-sequencia-nivel-1: #c6d7f2;
+  --color-sequencia-nivel-2: #94baf0;
+  --color-sequencia-nivel-3: #5d9af7;
+  --color-sequencia-nivel-4: #2b7fff;
+
   /* Button gradients */
   --gradient-button-primary-default:  linear-gradient(180deg, var(--color-accent-500)    0%, var(--color-accent-600)    100%);
   --gradient-button-primary-hover:    linear-gradient(180deg, var(--color-accent-400)    0%, var(--color-accent-500)    100%);
@@ -1133,6 +1140,13 @@
   --color-barra-passada: var(--color-accent-800);
   --color-chart-agents-bar:        var(--color-purple-500);
   --color-chart-agents-bar-active: var(--color-purple-600);
+
+  /* Sequência — mapa de calor no escuro (Figma: sequencia/nivel-0…4, Dark). */
+  --color-sequencia-nivel-0: #262626;
+  --color-sequencia-nivel-1: #1f3555;
+  --color-sequencia-nivel-2: #2b5591;
+  --color-sequencia-nivel-3: #4c86dc;
+  --color-sequencia-nivel-4: #7eb8ff;
 }
 }
 

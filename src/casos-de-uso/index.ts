@@ -34,6 +34,8 @@ export {
 } from "./cronometro";
 export { obterEstatisticas, type Estatisticas, type MateriaNasEstatisticas } from "./estatisticas";
 export { instanteDoDia, registrarEstudo, type DadosDoEstudo, type OpcoesDoRegistro } from "./estudo";
+export { obterSequencia } from "./sequencia";
+export type { DiaDaSequencia, SemanaDaSequencia, Sequencia } from "@/sequencia";
 export { editarRegistro, excluirRegistro, listarRegistros, LIMITE_DA_LISTA, type RegistroDoHistorico, type FiltroDeRegistros, type ListaDeRegistros } from "./registros";
 export { listarFaixasDosCiclos, obterFaixas, salvarFaixas, type FaixasDoCiclo } from "./faixas";
 export { contarRevisoesVencidas, LIMITE_DO_CARTAO_DE_REVISOES, listarRevisoes, type ListaDeRevisoes, type RevisaoDaLista } from "./lista-de-revisoes";

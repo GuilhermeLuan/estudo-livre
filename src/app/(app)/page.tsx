@@ -2,10 +2,11 @@ import { RiAddLine, RiCalendarLine, RiCheckboxCircleFill, RiRefreshLine, RiTimeL
 import { AcoesDaHoje } from "@/app/acoes-da-hoje";
 import { CartaoDeIndicador } from "@/app/cartao-de-indicador";
 import { CartaoDeRevisoes } from "@/app/cartao-de-revisoes";
+import { CartaoDeSequencia } from "@/app/cartao-de-sequencia";
 import { CartaoDoCiclo } from "@/app/cartao-do-ciclo";
 import { CartaoDoCronometro } from "@/app/cronometro";
 import { rotuloDaDiferenca, rotuloDaVariacao, tempo } from "@/app/formato";
-import { LIMITE_DO_CARTAO_DE_REVISOES, listarRevisoes, obterHome } from "@/casos-de-uso";
+import { LIMITE_DO_CARTAO_DE_REVISOES, listarRevisoes, obterHome, obterSequencia } from "@/casos-de-uso";
 import { ButtonLink } from "@/components/base/buttons/button";
 import { obterDb } from "@/db";
 import { exigirUsuario } from "@/sessao";
@@ -20,9 +21,10 @@ function hojePorExtenso() {
 export default async function Hoje({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { ciclo } = await searchParams;
   const usuario = await exigirUsuario();
-  const [home, revisoes] = await Promise.all([
+  const [home, revisoes, sequencia] = await Promise.all([
     obterHome(obterDb(), usuario),
     listarRevisoes(obterDb(), usuario, { cicloId: typeof ciclo === "string" ? ciclo : null, limiteVencidas: LIMITE_DO_CARTAO_DE_REVISOES }),
+    obterSequencia(obterDb(), usuario),
   ]);
   const { indicadores: i, ciclos } = home;
   return (
@@ -79,7 +81,10 @@ export default async function Hoje({ searchParams }: { searchParams: Promise<Rec
             </div>
           </div>
 
-          <div className="grid items-start gap-5 lg:gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
+          {/* No computador a Sequência vem antes das colunas; no celular, depois de Próximas etapas. */}
+          <CartaoDeSequencia sequencia={sequencia} className="order-2 lg:order-1" />
+
+          <div className="order-1 grid items-start gap-5 lg:order-2 lg:gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
             <div className="grid gap-3">
               <div className="flex items-center justify-between">
                 <h2 className="text-body-medium text-text-primary lg:text-title-3-medium">
