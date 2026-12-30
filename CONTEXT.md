@@ -78,6 +78,14 @@ _Evitar_: Etapa atual, matéria da vez
 Uma sessão de estudo de uma matéria, com data, duração, tipo, questões, acertos, anotação e, opcionalmente, um tópico ou um conteúdo livre.
 _Evitar_: Sessão, lançamento, estudo
 
+**Sequência**:
+Número de dias consecutivos com pelo menos um Registro de estudo, contados no fuso de Brasília. Enquanto hoje ainda não tem registro, vale a Sequência que termina ontem; se o dia fechar sem estudo, ela zera.
+_Evitar_: Ofensiva, streak
+
+**Melhor sequência**:
+O maior número de dias consecutivos já alcançado pelo Usuário, considerando todos os Registros de estudo.
+_Evitar_: Recorde, melhor ofensiva
+
 **Conteúdo livre**:
 Texto digitado num registro de estudo quando ele não se refere a um tópico cadastrado.
 _Evitar_: Tópico avulso
